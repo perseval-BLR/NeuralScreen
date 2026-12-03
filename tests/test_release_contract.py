@@ -98,7 +98,11 @@ class ReleaseFixture:
         (root / ".gitignore").write_text(
             "runtime/\ndist*/\nignored.local\n", encoding="utf-8"
         )
-        (root / "app.py").write_text("print('fixture')\n", encoding="utf-8")
+        # newline="\n": text mode writes CRLF on Windows, and with core.autocrlf
+        # off (a user's ~/.gitconfig) that CRLF went into the blob - the LF
+        # check below then failed because of the machine's git config, not
+        # the builder.
+        (root / "app.py").write_text("print('fixture')\n", encoding="utf-8", newline="\n")
         # As in the real tree: the launcher is attributed CRLF, stored LF.
         (root / ".gitattributes").write_bytes(b"*.bat text eol=crlf\n")
         (root / "launch.bat").write_bytes(self.launcher_lf)

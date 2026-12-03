@@ -43,6 +43,7 @@ def _menu(lang="en", **state):
     menu.page = "main"
     menu.set_state(dict({"nr": True, "gpu_ok": True, "profiles": ["Natural", "Preset 1"],
                          "lang": lang}, **state))
+    menu.folds.add("tune")          # the presets live in the "Fine tuning" block
     menu.layout(1920, 1080)
     return menu
 

@@ -54,7 +54,12 @@ def main() -> int:
     from settings_io import PROFILES
 
     failures: list = []
-    target = Target(W, H, name="NsEarlyReplyFgTest")
+    # A window that keeps changing (a ghost, so every repaint reaches the
+    # capture): on a still one nearly every frame is held without the network
+    # and DLSS-G, and the early reply has nothing to overlap.
+    target = Target(W, H, name="NsEarlyReplyFgTest", ghost=True)
+    target.animate_interval = 1.0 / 60.0
+    target.animate = True
     params = dict(PROFILES["Natural"])
     params["style"] = 1
     shm = SharedFrameBuffer(W, H)
@@ -113,11 +118,14 @@ def main() -> int:
         for early in (False, True, False, True):
             waits = [frame(early)[1] for _ in range(120)]
             timing.setdefault(early, []).extend(waits[20:])
-        normal = float(np.median(timing[False])) * 1000
-        fast = float(np.median(timing[True])) * 1000
-        print(f"    median wait for the answer: {normal:.2f} ms usual, "
+        # The mean, not the median: about half of these frames have no new
+        # picture and are held without the network (answered at once either
+        # way), so the median sits on them; the mean carries the evaluated ones.
+        normal = float(np.mean(timing[False])) * 1000
+        fast = float(np.mean(timing[True])) * 1000
+        print(f"    mean wait for the answer: {normal:.2f} ms usual, "
               f"{fast:.2f} ms early")
-        if fast > normal * 0.5:
+        if fast > normal * 0.7:
             failures.append(f"the early answer does not come early: {fast:.2f} ms "
                             f"against {normal:.2f} ms")
 

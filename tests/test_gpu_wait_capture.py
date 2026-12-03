@@ -52,7 +52,8 @@ def _run(flag: bool, failures: list) -> None:
     label = "GPU wait" if flag else "CPU wait"
     if flag:
         os.environ["NS_GPU_WAIT_CAPTURE"] = "1"
-    cover = Target(sw, sh, name=f"NsGpuWait{int(flag)}", cover=True)
+    # The picture that comes back is the top-left 640x360 of the screen.
+    cover = Target(640, 360, name=f"NsGpuWait{int(flag)}", cover=True)
     try:
         worker, logs, reader, stop = start_worker(dict(PROFILES["Natural"]), 640, 360, 2,
                                                   0, 0, None)

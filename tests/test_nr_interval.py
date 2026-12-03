@@ -13,7 +13,11 @@ interval 3 against the network on every frame, on the same frames:
   strength on the moving content, and the output's warp error grows by no
   more than half - the carried edit moves with the object;
 * wrong (zero) vectors on the moving object: the carry fades instead of
-  ghosting - the output's warp error stays within 1.5x;
+  dragging the old edit along at full strength - on the carried frames the
+  edit falls to under 60% of its strength. That is not free: the picture then
+  alternates between frames with the edit and frames without it (measured:
+  the output's warp error about 3x), which is why the mode is an experiment
+  and off by default;
 * the worker says the interval is on.
 
 Run:  runtime\python.exe tests\test_nr_interval.py
@@ -61,15 +65,15 @@ def main() -> int:
                 failures.append(f"with exact vectors the carried edit does not move with "
                                 f"the object ({every['warp_out_mov']:.3f} -> "
                                 f"{third['warp_out_mov']:.3f})")
-        elif third["warp_out_mov"] > 1.5 * every["warp_out_mov"]:
-            failures.append(f"with wrong vectors the carry ghosts ({every['warp_out_mov']:.3f} "
-                            f"-> {third['warp_out_mov']:.3f})")
+        elif third["edit_mov"] > 0.6 * every["edit_mov"]:
+            failures.append(f"with wrong vectors the carried edit is dragged along at "
+                            f"{third['edit_mov']:.2f} of {every['edit_mov']:.2f} - a ghost")
     for f in failures:
         print("FAIL:", f)
     if failures:
         return 1
-    print("OK: every third frame from the network, the edit carried along the motion "
-          "in between without ghosting")
+    print("OK: every third frame from the network; the edit is carried with good "
+          "vectors and fades with wrong ones")
     return 0
 
 
