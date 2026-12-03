@@ -52,6 +52,7 @@ cbuffer StabCB : register(b0)
 static const uint STAB_FLAG_RESET = 1u;
 static const uint STAB_FLAG_NO_ZERO = 4u;
 static const uint STAB_FLAG_PASS = 8u;
+static const uint STAB_FLAG_REPROJECT = 16u;   // NS_NR_INTERVAL: no network this frame
 static const float EDIT_LO = 3.0 / 255.0;
 static const float EDIT_HI = 8.0 / 255.0;
 #define TILE 8
@@ -151,7 +152,15 @@ void CSMain(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID, uint3 id : SV
         if (gSubHi > 0.0) conf *= 1.0 - smoothstep(gSubLo, gSubHi, useV ? eV : e0);
         const float4 h = gHistory.SampleLevel(gLinear, (centre + u) / float2(gSize), 0);
         if (!all(isfinite(h)) || h.a < 0.999) conf = 0.0;
-        if (conf > 0.0)
+        if ((gFlags & STAB_FLAG_REPROJECT) != 0u)
+        {
+            // No network ran: the last edit, carried along the motion, is
+            // the edit - faded out where the input no longer matches what it
+            // was made for (a disocclusion, a vector that missed), so a wrong
+            // carry shows the native picture rather than a ghost.
+            steady = conf > 0.0 ? h.rgb * saturate(conf * 2.0) : float3(0.0, 0.0, 0.0);
+        }
+        else if (conf > 0.0)
         {
             const float3 old = clamp(h.rgb, lo - gTol, hi + gTol);
             conf *= 1.0 - smoothstep(EDIT_LO, EDIT_HI, MaxCh(abs(edit - old)));
@@ -229,6 +238,27 @@ static float StabStrength()
             ? (std::min)(1.0f, (std::max)(0.0f, static_cast<float>(atof(buf)))) : 1.0f;
     }
     return cached;
+}
+
+// NS_NR_INTERVAL=N (2..8; an experiment, off by default): the network runs
+// on every Nth frame only, and the frames in between carry its last edit along
+// the motion (StabilizeEdit with `reproject`), faded where the input no longer
+// matches. Boost with the stabilizer only - that is where the edit and its
+// history live. The largest frame-rate lever there is, and the riskiest for
+// the picture: without depth, a wrong vector can only be caught by colour.
+static unsigned NrInterval()
+{
+    static int cached = -1;
+    if (cached < 0)
+    {
+        char buf[8] = {};
+        cached = GetEnvironmentVariableA("NS_NR_INTERVAL", buf, sizeof(buf)) > 0
+            ? (std::min)(8, (std::max)(1, atoi(buf))) : 1;
+        if (cached > 1)
+            Log("[stab] the network runs on every %d. frame; the edit is carried along "
+                "the motion in between (NS_NR_INTERVAL)", cached);
+    }
+    return static_cast<unsigned>(cached);
 }
 
 // The history no longer describes the next frame's input.
@@ -370,7 +400,7 @@ static bool EnsureStab(VideoState &v, UINT nw, UINT nh)
 // Records the pass. nr_in and v.mv.tex rest in NON_PIXEL_SHADER_RESOURCE and
 // nr_out has just been put there; on return g_stab.out is in the same state,
 // ready for the composite, and StabAfterCompose puts it back.
-static bool StabilizeEdit(VideoState &v, UINT nw, UINT nh, bool reset)
+static bool StabilizeEdit(VideoState &v, UINT nw, UINT nh, bool reset, bool reproject = false)
 {
     auto &s = g_stab;
     if (!EnsureStab(v, nw, nh)) return false;
@@ -396,7 +426,8 @@ static bool StabilizeEdit(VideoState &v, UINT nw, UINT nh, bool reset)
     cb.rng[0] = 0.004f; cb.rng[1] = 0.020f; cb.rng[2] = 0.020f; cb.rng[3] = 0.080f;
     cb.sub[0] = 0.03f; cb.sub[1] = 0.12f;
     cb.min_motion = 0.5f;
-    cb.flags = (reset || !s.valid ? 1u : 0u) | (strength <= 0.0f ? 8u : 0u);
+    cb.flags = (reset || !s.valid ? 1u : 0u) | (strength <= 0.0f ? 8u : 0u) |
+               (reproject && s.valid && !reset ? 16u : 0u);
     static_assert(sizeof(cb) == 64, "StabCB is 16 constants");
     ID3D12DescriptorHeap *heaps[] = {s.heap.get()};
     h.list->SetDescriptorHeaps(1, heaps);

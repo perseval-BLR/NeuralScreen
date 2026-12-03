@@ -6808,6 +6808,14 @@ static bool EvaluateVideo(VideoState &v, int reset, UINT64 *submitted = nullptr)
     // this frame, and with a cascade that is the whole cascade.
     unsigned passes = (v.nr_small && v.nr_alt != nullptr) ? v.passes_live : 1u;
     if (passes < 1u) passes = 1u;
+    // NS_NR_INTERVAL: between the network's frames the edit is carried (see
+    // NrInterval). Only with a history to carry and nothing asking for a reset.
+    static unsigned interval_phase = 0;
+    const unsigned interval = NrInterval();
+    const bool carry = interval > 1 && v.nr_small && v.residual && StabRequested() &&
+                       g_stab.valid && reset == 0 && interval_phase != 0;
+    interval_phase = (reset != 0 || interval < 2) ? 1u % (std::max)(interval, 1u)
+                                                  : (interval_phase + 1u) % interval;
     if (passes > NR_MAX_PASSES) passes = NR_MAX_PASSES;
     // The count is settled BEFORE the first pass writes anything, because the
     // parity below depends on it: a cascade that ends early mid-loop would
@@ -6850,8 +6858,9 @@ static bool EvaluateVideo(VideoState &v, int reset, UINT64 *submitted = nullptr)
         ? (((passes & 1u) != 0u) ? v.nr_out : v.nr_alt)
         : v.output;
     DWORD code = 0;
-    NVSDK_NGX_Result result = static_cast<NVSDK_NGX_Result>(0x7FFFFFFF);
-    for (unsigned pass = 0; pass < passes; ++pass)
+    NVSDK_NGX_Result result = carry ? NVSDK_NGX_Result_Success
+                                    : static_cast<NVSDK_NGX_Result>(0x7FFFFFFF);
+    for (unsigned pass = 0; !carry && pass < passes; ++pass)
     {
         NVSDK_NGX_Handle *feature = (pass == 0) ? h.feature : g_nr_pass[pass];
         if (pass > 0)
@@ -6907,7 +6916,7 @@ static bool EvaluateVideo(VideoState &v, int reset, UINT64 *submitted = nullptr)
         // NS_STAB: the edit is steadied over time first (stabilizer.inl) and
         // the composite reads the steadied result instead of nr_out.
         ID3D12Resource *edit = v.nr_out;
-        if (StabRequested() && StabilizeEdit(v, nw, nh, reset != 0))
+        if (StabRequested() && StabilizeEdit(v, nw, nh, reset != 0, carry))
             edit = g_stab.out;
         if (v.residual)
             ResidualCompose(v.color.tex, v.nr_in, edit, cw, ch, v.output,

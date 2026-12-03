@@ -40,6 +40,7 @@ Scope and honesty notes:
 
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -94,6 +95,14 @@ Scope and honesty notes:
   text field: type the name, Enter keeps it, Esc leaves the old one. A
   built-in profile's name or another preset's is refused. The global hotkeys
   wait while the field has the keyboard.
+* **An experiment: the network on every Nth frame (`NS_NR_INTERVAL=2..8`, off
+  by default).** In Boost with the stabilizer, the network runs on every Nth
+  frame only, and the frames in between carry its last edit along the motion -
+  faded wherever the picture no longer matches what the edit was made for, so
+  a wrong vector shows the plain picture rather than a ghost. The idea comes
+  from the optiscaler-dlss5 mod (2026-10), where it doubled the frame rate in a
+  game; on a desktop without depth it is riskier, hence a switch to try, not
+  a default.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 
