@@ -34,6 +34,7 @@ Scope and honesty notes:
 
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -55,6 +56,10 @@ Scope and honesty notes:
   says so, with the number and what to lower (once, and again only after it
   recovered or two minutes later). It counts as an error: it stays with
   notifications set to "Errors".
+* **Less work for the program on every frame.** The check of which motion
+  backend runs re-read the worker's log on every frame - all 2000 kept lines
+  once the line it looked for had rotated out. It now reads only the lines
+  added since the last frame.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 
