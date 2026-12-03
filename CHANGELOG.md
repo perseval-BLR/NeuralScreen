@@ -36,6 +36,7 @@ Scope and honesty notes:
 
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -69,6 +70,11 @@ Scope and honesty notes:
   still frame within two frames of a new picture now keeps the result as it
   is; a picture that has really stopped still gets its few settling
   evaluations.
+* **Frame Generation gets the early reply too.** The worker answers a frame
+  once it is queued on the GPU rather than once it is on screen, so the
+  program's own work overlaps the card's (+23.6% measured on the NR-only path
+  when it came in). With Frame Generation on it never did: the program waited
+  for the network, DLSS-G and the hand-over to the presenter on every frame.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 

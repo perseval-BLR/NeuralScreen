@@ -8506,7 +8506,7 @@ static int RunVideo()
             }
             const bool pres_ok = bypass ? PresentBypass(v) : PresentFrame(v, defer_tail ? &present_done : nullptr);
             // Whether PresentFrame answered already (FRAME_FLAG_EARLY_REPLY):
-            // Frame Generation presents elsewhere and never does.
+            // Frame Generation answers from FgPresent once its list is queued.
             const bool replied = g_early_reply.sent;
             const bool reply_failed = g_early_reply.failed;
             g_early_reply = {};

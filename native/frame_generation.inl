@@ -913,6 +913,12 @@ static bool FgPresent(VideoState &v, ID3D12Resource *color, D3D12_RESOURCE_STATE
     for (unsigned i = 0; i < g_fg_count; ++i) BadgeInPlace(h.list, slot->interpolated[i].get());
     ExportFgSource(v, bypass);
     const UINT64 fg_fence = EndCommands();
+    // The early reply (FRAME_FLAG_EARLY_REPLY), as on the NR-only path: the
+    // network and DLSS-G are on the queue, nothing the client does next can
+    // touch this frame (its next message is read only after the frame is
+    // handed to the presenter), so the client's own work overlaps the GPU
+    // instead of following it. It was never sent on this path.
+    if (fg_fence != 0) SendEarlyReply();
     if (!ProfileWait(PS_FG, fg_fence, 30000, "fg-evaluate"))
     { g_fg.failed = true; CloseFgResources(); return false; }
     g_fg_present_fence = fg_fence;
