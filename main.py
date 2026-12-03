@@ -1656,7 +1656,7 @@ def main() -> int:
             except Exception as exc:
                 # A display mode change (entering/leaving a fullscreen game)
                 # can kill the pygame/SDL context - recreate the window.
-                print(f"[main] output failed ({exc}) - recreating the window")
+                print(f"[main] output failed ({exc!r}) - recreating the window")
                 # Snapshot the live menu state before the window dies - the
                 # restore below must pick up where the user left it, not the
                 # stale cfg values (user rule 10.09: fixed position until
