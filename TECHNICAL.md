@@ -228,7 +228,11 @@ Two costs, neither of them the bitrate:
   worker a named section to write pixels into instead. The copy out of the
   section happens on the reader thread; a copy is unavoidable because the
   section has one slot and the worker overwrites it next frame, while a
-  recorded frame outlives that.
+  recorded frame outlives that. On the worker's side the rows read back from
+  the card go straight into the section (`DownloadVideoFrame`, whenever the
+  section has exactly the frame's size) rather than into a buffer of the
+  worker's own first: one full-frame copy, 33 MB at 4K, less for every
+  screenshot, CPU-recorded and converted frame.
 - **~11 ms of ALLOCATING the 33 MB to copy into.** This is the part the
   `OUTS` channel did not fix and the table above still shows: transport was
   removed, allocation was not. `read_out()` called `.copy()`, so every
@@ -368,7 +372,13 @@ They talk over stdin/stdout with a binary protocol:
 
 **Capture.** On `DDA1` the worker opens Desktop Duplication on the GPU: each
 frame is copied into a cross-device shared texture and swizzled to RGBA.
-Python stops capturing entirely — `grab` and `guides` drop to 0.1 ms.
+Python stops capturing entirely — `grab` and `guides` drop to 0.1 ms. The
+copy runs on a D3D11 device and is waited for on the CPU before the D3D12
+swizzle can be submitted; `NS_GPU_WAIT_CAPTURE=1` (an experiment, off by
+default until measured on more machines) makes the D3D12 queue wait for it
+instead, so the CPU waits once per frame - for the swizzle - and the
+duplication's frame is released after that. `NS_PHASE=1` shows the effect in
+the `dda(total)` phase.
 
 With HDR compatibility off, DDA asks for a single format through
 `DuplicateOutput1` so it cannot flap. The v1.12 attempt to request BGRA8
@@ -461,7 +471,24 @@ Logical menu state and physical HWND visibility are handled separately. Every
 open/show request reveals a hidden layer, reapplies visibility, raises it above
 the presenter and redraws it. This makes taskbar activation idempotent while
 recovering the invisible-menu state reported after monitor/GPU changes (#87,
-#88).
+#88). None of the calls that place or resize the layer - its creation, laying
+it over the whole screen, the veil of a mode switch - may activate it: each
+passes `SWP_NOACTIVATE`, so after a hotkey or a menu click the transparent
+layer never takes the foreground from the window the user clicked or
+Alt-Tabbed to (#195, #198).
+
+**A stalled client.** The worker's picture is topmost, so a client whose
+main loop stopped - an overloaded card, a hang - left it frozen over every
+window, with the menu and Ctrl+Alt+Q dead (#195, #198). A worker thread now
+hides the picture (`ShowWindowAsync`; the window belongs to the frame
+thread) after 10 s without a client message - `NS_CLIENT_WATCHDOG_MS` pins
+the wait, 200 ms at least, for the tests - and the next message brings it
+back through the ordinary re-show after a Present. On the client the
+hotkeys are received on their own thread but carried out by the main loop:
+a quit the loop has not taken within 8 s (`QUIT_GRACE_S`, `app/hotkeys.py`)
+ends the process from the hotkey thread, and the worker follows through its
+job object. A quit the loop did take shuts down in order, however long a
+recording takes to finish.
 
 **NR OFF.** With FG off and no recording or pending screenshot, the lifecycle
 closes DDA/WGC and presentation, sends no `FRM1` packets and hides the output;
@@ -554,6 +581,20 @@ The displayed NR rate counts only completed neural evaluations, the optional
 second rate is the FG presenter cadence, and the static-skip counter is separate.
 None of these labels claims to be the physical monitor refresh rate.
 
+A capture that has not changed is evaluated four more times
+(`kStillEvaluations`; the network's history settles on it) and then left
+alone: the last result stays on screen. On identical input the network's
+output never settles, so a still desktop shimmered and kept the GPU busy for
+nothing. A duplicate inside a moving stream is not that: a 59.94 fps video on
+a 119.88 Hz display, a capture card, a game or player presenting every
+picture twice hand over a still frame between every two new ones, and each
+was run through the network again - up to half its time spent on an input it
+had just seen. A still frame within two frames of a fresh one
+(`kDuplicateRun`) now keeps the result as it is; only a stream that has
+really stopped gets the settling evaluations. Any command, a frame flag
+change (the wipe, a screenshot), a reset or new content brings the
+evaluation back.
+
 An earlier revision of this section claimed "NGX itself is ~1 ms". That was a
 measurement error: the figure came from regressing round-trip time against
 work resolution, and such a regression only sees the resolution-dependent part
@@ -573,9 +614,12 @@ as the frame's work is on the GPU queue, then waits for it and presents as
 before; the client's work runs in that time. Nothing is reordered: the worker
 reads the next message only once this frame is on screen, and a dead worker
 still shows as a missing answer. It is honoured on the plain present path, SDR
-or HDR (a processed frame, worker capture, no pixels or wipe; HDR since #149);
-Frame Generation, screenshots and CPU recording keep the old timing. `NS_EARLY_REPLY=0`
-turns it off.
+or HDR (a processed frame, worker capture, no pixels or wipe; HDR since #149),
+and on the Frame Generation path, where `FgPresent` answers once the network
+and DLSS-G are on the queue (the frame is handed to the presenter before the
+next message is read); before, the client waited there for the network,
+DLSS-G and the hand-over on every frame. Screenshots and CPU recording keep
+the old timing. `NS_EARLY_REPLY=0` turns it off.
 
 Measured off-screen on an RTX 5080 at 2560×1440 - window capture, worker
 present, NVOFA - with the client's per-frame work simulated at the 1.6 ms a
@@ -632,6 +676,23 @@ RTSS per process): the game 159.1 -> 54.9 fps (1% low 60.2 -> 18.8), NR 1.5 ->
 54.6 fps. The class does not make the card faster, it moves the split to about
 half each - which a frame cap in the game also does, without elevation. So it
 stays an environment variable, not a setting.
+
+### When the card cannot keep up: the overload alert
+
+With too much asked of the card - NR passes, a high work scale or FG
+multiplier, a heavy game in focus - the worker's answer took hundreds of
+milliseconds a frame, the picture lagged seconds behind and the program looked
+hung without a word (one report: 1.6 fps at three passes; #192, #195, #198).
+`app/overload.py` watches the client's wait for the worker's reply (`recv`),
+not the frame rate: a still screen is held without evaluating and lowers the
+rate on purpose, while a slow reply means the card really is behind. When the
+median wait over the last 5 s of processed frames (at least three replies,
+spanning at least 3 s) is above 200 ms, one pop-up gives the number and what
+to lower - NR passes, the work scale, the FG multiplier - and the log gets
+`[main] NR cannot keep up` with the passes, the work size and the FG step. It
+comes again only after the median fell under 100 ms and rose anew, or after
+120 s; frames in bypass clear the window. It counts as an error
+(`ALERT_ERROR_KEYS`), so it stays with notifications set to `errors`.
 
 ### work_scale costs nothing (in upscale mode)
 
@@ -796,6 +857,18 @@ time between source pictures (4-100 ms; for the tests, whose pipe frames come
 as fast as the worker runs). The design and its
 references (MPCVR-DLSS5, Magpie, RenoDX, 2600th) are in
 `_work/stabilizer/SPEC.md`.
+
+An experiment rides on the same history, off by default:
+`NS_NR_INTERVAL=2..8` runs the network on every Nth frame only (Boost with the
+stabilizer, where the edit and its history live; a reset starts the count
+over). On the frames in between, the last edit carried along the motion is
+the edit, weighted by the vector-against-no-motion trust test above, so where
+the input no longer matches what the edit was made for - a disocclusion, a
+vector that missed - the plain picture shows rather than a ghost. The idea
+comes from the optiscaler-dlss5 mod (2026-10), where it doubled the frame
+rate in a game; on a desktop without depth a wrong vector can only be caught
+by colour, hence a switch to try, not a default. The worker logs `[stab] the
+network runs on every N. frame` when it is on.
 
 ### The NR cascade: more than one pass over a frame
 

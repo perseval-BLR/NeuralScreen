@@ -17,14 +17,8 @@ same neural network that DLSS 5 games use, and comes back sharper.
 ## How it looks
 
 <table>
-<tr>
-<td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-main-light.png" alt="Menu, light theme" width="400"></td>
-<td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-main-dark.png" alt="Menu, dark theme" width="400"></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-settings.png" alt="Settings" width="400"></td>
-<td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-windows.png" alt="Window list" width="400"></td>
-</tr>
+<tr><td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-main-light.png" alt="Menu, light theme" width="400"></td><td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-main-dark.png" alt="Menu, dark theme" width="400"></td></tr>
+<tr><td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-settings.png" alt="Settings" width="400"></td><td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-windows.png" alt="Window list" width="400"></td></tr>
 </table>
 
 *One menu inside the overlay, in light and dark themes; the settings page; the
@@ -80,7 +74,7 @@ the menu. The hotkeys are on the numpad, so **Num Lock has to be on**.
 | **Num0** | start / stop recording, with sound |
 | **Num4** / **Num6** | processing resolution down / up |
 | **Num5** | capture the window under the cursor |
-| **Ctrl+Alt+Q** | quit |
+| **Ctrl+Alt+Q** | quit — works even when the program hangs |
 
 Every key can be reassigned in the menu, under the sliders icon. While the
 menu is open it takes the mouse and keyboard, so it works on top of a game;
@@ -106,9 +100,10 @@ into a bar at the top that stays over a game. The dot is green while NR runs.
 - **Profile** — how strong the effect is, from *Faithful* to *Extreme*;
   *Natural* by default. The four sliders underneath are the same thing in
   detail. **Save preset** stores the current values under a name and puts it
-  in the Profile list; **Delete preset** removes it. Dark scenes are
-  brightened automatically so shadows keep their detail. A profile moves the
-  sliders only — the model below stays where you put it.
+  in the Profile list, **Delete preset** removes it, **Rename preset** under
+  them renames the active one (Enter keeps, Esc cancels, a taken name is
+  refused). Dark scenes are brightened automatically so shadows keep their
+  detail. A profile moves the sliders only — the model below stays put.
 - **Model** — *which* network produces the picture, as opposed to how
   strongly. Three of them, and they are three different outputs rather than
   three strengths: **Default** suits a desktop, **Natural** and **Cinematic**
@@ -142,9 +137,10 @@ assignments, keyboard navigation, **Notifications**, **Process priority**,
 
 ## Swapping a runtime
 
-Everything ships in the archive. To run your own runtime build (a newer
-DLSS-G, say), drop the DLL into **`native/libraries/`** — it wins over the
-bundled copy; `nr_dll` / `NS_NR_DLL` remain the NR override.
+Everything ships in the archive. Your own runtime build (a newer DLSS-G,
+say) goes into **`native/libraries/`** and wins over the bundled copy;
+`nr_dll` / `NS_NR_DLL` remain the NR override. NVIDIA's official NR 310.9.16
+refuses the feature on RTX 30/40: the program says so and runs the bundled one.
 
 ## Recording and screenshots
 
@@ -170,11 +166,15 @@ blocks the overlay instead of entering a restart loop. Use **Create diagnostic
 package** on the Program tab (or the path in the failure dialog), then check
 `NeuralScreen.log`.
 
-**The overlay is invisible in a game.** True fullscreen cannot have anything
-drawn over it — a Windows rule. Switch the game to *borderless*.
+**The overlay or the menu pointer is missing in a game.** True fullscreen
+cannot have anything drawn over it — a Windows rule — and hides the system
+cursor the overlay shows. Switch the game to *borderless*.
 
-**The menu pointer is missing or frozen.** A fullscreen game hides the system
-cursor, and the overlay only shows that one. Borderless fixes it.
+**The picture lags seconds behind.** The card cannot keep up; a pop-up says
+so and what to lower. At FG ×5/×6, FG shares the card with NR: use **FG
+Lite** or **FG matched to the display**, fewer NR passes or a lower work
+scale. A focused, uncapped GPU-heavy game can starve NR under HAGS: cap the
+game's frame rate, or turn HAGS off (no FG then).
 
 **Everything is too bright and the sliders do nothing.** HDR is on for that
 display. Turn it off (Win+Alt+B), or try **HDR compatibility** in the
