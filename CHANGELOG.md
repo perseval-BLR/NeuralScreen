@@ -38,6 +38,7 @@ Scope and honesty notes:
 
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -82,6 +83,10 @@ Scope and honesty notes:
   switch the GPU queue waits for the copy itself and the CPU waits once per
   frame instead of twice. Off by default until it has been measured on more
   machines; `NS_PHASE=1` shows the effect in the `dda(total)` phase.
+* **One full-frame copy less for every screenshot, CPU-recorded and converted
+  frame.** The pixels read back from the card were copied into a buffer of the
+  worker's own and then once more into the program's shared section - 33 MB
+  more per frame at 4K. They now go straight into the section.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 

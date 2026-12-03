@@ -4897,9 +4897,20 @@ static bool OpenOut(const VideoOutCmd &oc)
 // copies the whole slot), otherwise the old way - inline through the pipe.
 // The seqlock in the first 8 bytes lets the client detect a torn frame:
 // odd while we write, even when done.
+// Set by DownloadVideoFrame when it wrote the pixels straight into the OUTS
+// section (the client's result mapping): DeliverPixels then only answers.
+static bool g_pixels_in_out = false;
+
 static bool DeliverPixels(const std::vector<BYTE> &output, uint32_t index,
                           int64_t pts)
 {
+    if (g_pixels_in_out)
+    {
+        g_pixels_in_out = false;
+        VideoResultHeader out = { OUT_MAGIC, index, OUT_STATUS_OK | g_frame_status,
+                                  OUT_BYTES_IN_SHM, g_last_eval_result, pts };
+        return WriteExact(g_wire, &out, sizeof(out));
+    }
     if (g_out_map != nullptr && !output.empty()
         && output.size() + 8 == g_out_bytes)
     {
@@ -7067,11 +7078,38 @@ static bool DownloadVideoFrame(VideoState &v, std::vector<BYTE> &packed,
     if (FAILED(v.readback->Map(0, &read_range, reinterpret_cast<void **>(&mapped)))) return false;
     const UINT ow = v.upscale ? v.full_w : v.w;
     const UINT oh = v.upscale ? v.full_h : v.hgt;
-    packed.resize(static_cast<size_t>(ow) * oh * 4);
+    const size_t bytes = static_cast<size_t>(ow) * oh * 4;
+    // The rows go straight into the client's result section when it has one
+    // of exactly this size: one full-frame memcpy (33 MB at 4K) less for every
+    // screenshot, CPU-recorded or converted frame. The sequence word brackets
+    // the write as DeliverPixels does (odd while writing, even when done).
+    g_pixels_in_out = false;
+    BYTE *dst = nullptr;
+    uint64_t seq = 0;
+    if (g_out_map != nullptr && bytes + 8 == g_out_bytes)
+    {
+        seq = ++g_out_seq;
+        if ((seq & 1) == 0) ++seq;
+        memcpy(g_out_map, &seq, sizeof(seq));
+        dst = g_out_map + 8;
+        packed.clear();
+    }
+    else
+    {
+        packed.resize(bytes);
+        dst = packed.data();
+    }
     for (UINT y = 0; y < oh; ++y)
-        memcpy(packed.data() + static_cast<size_t>(y) * ow * 4,
+        memcpy(dst + static_cast<size_t>(y) * ow * 4,
                mapped + static_cast<size_t>(y) * v.out_fp.Footprint.RowPitch,
                static_cast<size_t>(ow) * 4);
+    if (seq != 0)
+    {
+        ++seq;
+        memcpy(g_out_map, &seq, sizeof(seq));
+        g_out_seq = seq;
+        g_pixels_in_out = true;
+    }
     D3D12_RANGE written = { 0, 0 };
     v.readback->Unmap(0, &written);
     return true;
