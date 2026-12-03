@@ -23,6 +23,7 @@ shared ("quit", "settings", "toggle", "scale_up", "scale_down").
 from __future__ import annotations
 
 import ctypes
+import os
 import queue
 import threading
 import time
@@ -325,11 +326,24 @@ class HotkeyPress(str):
         return press
 
 
+#: The quit hotkey's way out of a stalled program (#195, #198). The keys are
+#: received on their own thread but carried out by the main loop, so a loop
+#: stalled on an overloaded GPU could not quit, and the frozen topmost picture
+#: stayed until the process was killed. A quit press the main loop has not
+#: taken within this many seconds ends the process from the hotkey thread; the
+#: worker goes with it (its job object). A loop that took it shuts down in
+#: order, however long a recording takes to finish.
+QUIT_GRACE_S = 8.0
+
+
 class HotkeyController:
     """Registers the global hotkeys; commands go into a queue."""
 
     def __init__(self, commands: queue.Queue, bindings: dict | None = None):
         self._commands = commands
+        # Set by the main loop when it takes a quit (commands.process_commands).
+        self.quit_taken = threading.Event()
+        self._quit_armed = False
         # {} is a real answer: every command was taken off the keyboard (#134).
         self._bindings = DEFAULT_BINDINGS if bindings is None else bindings
         self._thread: threading.Thread | None = None
@@ -408,7 +422,7 @@ class HotkeyController:
                             self._poll_last[key] = now
                     if not fresh:
                         continue  # the poller already delivered this press
-                    self._commands.put(HotkeyPress(binding[2], now))
+                    self._deliver(binding[2], now)
             elif msg.message == MSG_SUSPEND:
                 self._unregister()
             elif msg.message == MSG_RESUME:
@@ -525,7 +539,21 @@ class HotkeyController:
                 if now - self._poll_last.get((mods, vk), 0.0) < POLL_COOLDOWN:
                     continue                  # WM_HOTKEY already did it
                 self._poll_last[(mods, vk)] = now
-            self._commands.put(HotkeyPress(cmd, now))
+            self._deliver(cmd, now)
+
+    def _deliver(self, cmd: str, now: float) -> None:
+        self._commands.put(HotkeyPress(cmd, now))
+        if cmd == "quit" and not self._quit_armed:
+            self._quit_armed = True
+            threading.Thread(target=self._quit_or_end, daemon=True,
+                             name="quit-watchdog").start()
+
+    def _quit_or_end(self) -> None:
+        if self.quit_taken.wait(QUIT_GRACE_S):
+            return
+        print(f"[main] exit: the quit hotkey was not taken by the main loop in "
+              f"{QUIT_GRACE_S:.0f} s - ending the process", flush=True)
+        os._exit(3)
 
     def _unregister(self) -> None:
         if not self._active:

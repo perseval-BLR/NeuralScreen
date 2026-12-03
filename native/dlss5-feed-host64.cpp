@@ -2497,6 +2497,15 @@ static std::atomic<bool>          g_present_mismatch{false};
 // (F9). Consumed by RevealOnFirstPresent, which every present path calls
 // once its own Present has returned.
 static std::atomic<bool>          g_present_reshow{false};
+// The client watchdog (#195, #198): a client that stops talking - its main
+// loop stalled on an overloaded GPU, a hang - left our topmost picture frozen
+// over every window, and the only way out was killing the process. When no
+// message has come for kClientSilentMs, a thread of its own hides the picture
+// (ShowWindowAsync: the window belongs to the frame thread); the next message
+// asks for it back through the ordinary re-show after a Present.
+// NS_CLIENT_WATCHDOG_MS pins the wait (the tests).
+static std::atomic<ULONGLONG>     g_client_last_msg{0};
+static std::atomic<bool>          g_watchdog_hidden{false};
 static RECT                       g_present_follow = {};   // where the target window was last seen
 // Defined here rather than with the capture code below: the present window
 // has to know whether one window is being captured, and which one, and this
@@ -7564,6 +7573,29 @@ static int RunVideo()
             static_cast<uint32_t>(create_result));
     }
 
+    {
+        static std::once_flag started;
+        std::call_once(started, [] {
+            char buf[16] = {};
+            DWORD silent_ms = 10000;
+            if (GetEnvironmentVariableA("NS_CLIENT_WATCHDOG_MS", buf, sizeof(buf)) > 0)
+                silent_ms = (std::max)(200ul, strtoul(buf, nullptr, 10));
+            std::thread([silent_ms] {
+                for (;;)
+                {
+                    Sleep(200);
+                    const ULONGLONG last = g_client_last_msg.load();
+                    const HWND hwnd = g_present_hwnd;
+                    if (last == 0 || hwnd == nullptr || g_watchdog_hidden.load()) continue;
+                    if (GetTickCount64() - last < silent_ms || !IsWindowVisible(hwnd)) continue;
+                    ShowWindowAsync(hwnd, SW_HIDE);
+                    g_watchdog_hidden = true;
+                    Log("[present] the client has been silent for %lu ms - the picture is "
+                        "hidden until it speaks again", silent_ms);
+                }
+            }).detach();
+        });
+    }
     VideoFrameHeader fh = {};
     std::vector<BYTE> color, mv, output;
     bool prepared = false, prepared_got = false;
@@ -7583,6 +7615,15 @@ static int RunVideo()
         const BYTE *mv_ptr = nullptr;
         const int msg = ReadVideoMessage(v, fh, color, mv, rc, sc, wc, mc, dc, gc,
                                          oc, &color_ptr, &mv_ptr);
+        g_client_last_msg = GetTickCount64();
+        if (g_watchdog_hidden.exchange(false))
+        {
+            // Back the ordinary way: shown after the next Present, below the
+            // panel, never with a frame from before the silence.
+            g_present_shown = false;
+            g_present_reshow = true;
+            Log("[present] the client speaks again - the picture comes back after the next frame");
+        }
         // 13 is PPRM (passes 2..N get their own set): a command that changes
         // parameters, so like 1/10/11/12 it does not invalidate the prepared
         // frame. Missing it here sent every PPRM through the "not prepared"

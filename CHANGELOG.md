@@ -32,12 +32,20 @@ Scope and honesty notes:
 
 ## Unreleased
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
   after a hotkey or a menu click Windows could then hand the foreground to the
   transparent layer, and the window the user clicked or Alt-Tabbed to did not
   come to the front.
+* **A stalled program no longer leaves a frozen picture over everything
+  (#195, #198).** When the program's main loop stopped - an overloaded card,
+  a hang - the picture stayed on top of every window, the menu and Ctrl+Alt+Q
+  did nothing, and only killing the process helped. The worker now hides its
+  picture by itself after 10 s without a word from the program and shows it
+  again when the program speaks; and Ctrl+Alt+Q that the main loop has not
+  taken within 8 s ends the program from the hotkey thread.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 

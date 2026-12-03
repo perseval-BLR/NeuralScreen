@@ -1818,6 +1818,9 @@ def drain_commands(st) -> bool:
                 print(f"[main] exit: tray or the quit hotkey "
                       f"(frames processed {st.frame_index})")
                 st.running = False
+                taken = getattr(getattr(st, "hotkeys", None), "quit_taken", None)
+                if taken is not None:
+                    taken.set()
             elif cmd == "to_tray":
                 # #93: the panel goes away, the taskbar button goes away, the
                 # tray icon stays - and the PROCESSING does not stop. That is
