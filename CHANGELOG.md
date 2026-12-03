@@ -35,6 +35,7 @@ Scope and honesty notes:
 
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -60,6 +61,14 @@ Scope and honesty notes:
   backend runs re-read the worker's log on every frame - all 2000 kept lines
   once the line it looked for had rotated out. It now reads only the lines
   added since the last frame.
+* **A picture handed over twice is no longer evaluated twice.** A source
+  slower than the capture - a 59.94 fps video on a 119.88 Hz display, a capture
+  card, a game or player that presents every picture twice - gives a still
+  frame between every two new ones, and each of those was run through the
+  network again: up to half of its time spent on an input it had just seen. A
+  still frame within two frames of a new picture now keeps the result as it
+  is; a picture that has really stopped still gets its few settling
+  evaluations.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 

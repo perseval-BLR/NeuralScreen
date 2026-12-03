@@ -7336,8 +7336,18 @@ static unsigned g_ph_evaluated;
 // so a still desktop shimmered and kept the GPU busy for nothing. Any command
 // (parameters, passes, resize, ...), a frame flag change (the wipe, a
 // screenshot), a reset or new content brings the evaluation back.
+//
+// A duplicate inside a moving stream is not that: a 59.94 fps video on a
+// 119.88 Hz display, a capture card, a player presenting at the display's
+// rate hand over every picture twice, and each duplicate was evaluated
+// again - up to half the network's time spent on an input it had just seen.
+// A still frame that comes within kDuplicateRun frames of a fresh one keeps
+// the result as it is; only when the stream has really stopped do the
+// settling evaluations run. g_still_evals counts those evaluations.
 static constexpr unsigned kStillEvaluations = 4;
+static constexpr unsigned kDuplicateRun = 2;
 static unsigned g_still_evals = 0;
+static unsigned g_since_fresh = kDuplicateRun + 1;   // frames since a fresh source
 static uint32_t g_still_flags = 0;
 static unsigned g_ph_fresh_evaluated;
 static unsigned g_ph_processed;
@@ -7639,7 +7649,7 @@ static int RunVideo()
         // BADG (15) neither: the badge goes on the presented picture only.
         // UIRC (16) neither: it changes only what FG shows between real frames.
         if (msg != 1 && msg != 10 && msg != 14 && msg != 15 && msg != 16)
-        { g_still_evals = 0; StabForget(); }
+        { g_still_evals = 0; g_since_fresh = kDuplicateRun + 1; StabForget(); }
         if (msg < 0) return 11;   // protocol desync: not a clean end of input
         if (msg == 0)
         {
@@ -8445,9 +8455,14 @@ static int RunVideo()
         }
         const bool still_frame = !source_fresh && !g_fg_reset && fh.reset == 0 &&
                                  fh.reserved == g_still_flags;
-        g_still_evals = still_frame ? g_still_evals + 1 : 0;
+        if (!still_frame) g_still_evals = 0;
+        if (source_fresh) g_since_fresh = 0;
+        else if (g_since_fresh <= kDuplicateRun) ++g_since_fresh;
+        const bool duplicate_in_motion = still_frame && g_since_fresh <= kDuplicateRun;
         g_still_flags = fh.reserved;
-        const bool keep_result = !bypass && still_frame && g_still_evals > kStillEvaluations;
+        const bool keep_result = !bypass && still_frame &&
+                                 (duplicate_in_motion || g_still_evals >= kStillEvaluations);
+        if (still_frame && !bypass && !keep_result) ++g_still_evals;
         if (bypass) StabForget();   // the input moves on while NR is off
         if (!bypass && !keep_result)
         {
