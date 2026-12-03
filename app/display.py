@@ -503,7 +503,8 @@ class Display:
         # the requested size so the pygame surface matches.
         try:
             hwnd = pygame.display.get_wm_info()["window"]
-            ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, width, height, 0x0004)  # SWP_NOZORDER
+            ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, width, height,
+                                              0x0004 | 0x0010)  # NOZORDER | NOACTIVATE
         except Exception:
             pass
         self._set_topmost()
@@ -1090,7 +1091,7 @@ class Display:
             # at the chosen monitor's origin.
             hwnd = pygame.display.get_wm_info()['window']
             x, y = getattr(self, "_origin", (0, 0))
-            user32.SetWindowPos(hwnd, 0, x, y, full_w, full_h, 0x0004)
+            user32.SetWindowPos(hwnd, 0, x, y, full_w, full_h, 0x0004 | 0x0010)  # NOZORDER | NOACTIVATE
             self._set_topmost()
             # The recreated window lost EVERYTHING: the layered attributes
             # (colorkey + alpha), the capture affinity and the input styles.
@@ -1724,7 +1725,7 @@ class Display:
             self.screen = pygame.display.set_mode((fw, fh), self._flags)
             hwnd = pygame.display.get_wm_info()["window"]
             x, y = getattr(self, "_origin", (0, 0))
-            ctypes.windll.user32.SetWindowPos(hwnd, 0, x, y, fw, fh, 0x0004)
+            ctypes.windll.user32.SetWindowPos(hwnd, 0, x, y, fw, fh, 0x0004 | 0x0010)  # NOZORDER | NOACTIVATE
             self._set_topmost()
             # The colour key is dropped for the veil: it must not mix with
             # the veiled pixels into a magenta wash. The global alpha is

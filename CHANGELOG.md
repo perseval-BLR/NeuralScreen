@@ -30,6 +30,15 @@ Scope and honesty notes:
 
 ---
 
+## Unreleased
+
+* **The overlay no longer takes the foreground (#195, #198).** Three places
+  that place or resize the overlay - its creation, laying it over the whole
+  screen and the veil of a mode switch - did not say "do not activate". Right
+  after a hotkey or a menu click Windows could then hand the foreground to the
+  transparent layer, and the window the user clicked or Alt-Tabbed to did not
+  come to the front.
+
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 
 * **FG Lite (new, off by default).** Network -> "FG Lite" asks DLSS
