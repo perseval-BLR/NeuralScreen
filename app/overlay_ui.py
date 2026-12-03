@@ -218,6 +218,8 @@ SMALL_SIZE = 14
 #: at this panel width - measured across twelve languages, Polish takes 96%
 #: of the strip - so a fifth subject needs a wider panel or a scrolling
 #: strip, not another tab squeezed in.
+#: The longest name a renamed preset may take (#202).
+PRESET_NAME_MAX = 32
 SETTINGS_TABS = ("capture", "rec", "keys", "app")
 
 PARAM_KEYS = ("intensity", "local_tone", "local_structure", "skin_structure")
@@ -616,6 +618,10 @@ class OverlayMenu:
         self.page = "main"
         # The command we are currently waiting for a keypress for (or None).
         self.capturing: str | None = None
+        # Renaming a user preset (#202): the name being renamed and the text
+        # typed so far. The rename row is the field while this is set.
+        self.renaming: str | None = None
+        self.rename_text = ""
         # Hotkey captions: command -> "Num1". They come from main together with
         # the bindings, so a remap shows up on the buttons immediately.
         self.hotkeys: dict = {}
@@ -1005,6 +1011,9 @@ class OverlayMenu:
             return []
         old_page = self.page
         out: list[tuple] = []
+        # Any other control ends a rename that was left open, unchanged.
+        if self.renaming is not None and item.key != "rename_preset":
+            out.extend(self._finish_rename(False))
         if item.kind == "icon":
             out.extend(self._icon_click(item.key))
         elif item.kind == "action":
@@ -2283,6 +2292,17 @@ class OverlayMenu:
                                              "disabled": key == "delete_preset"
                                              and not self.state.get("preset_active")}))
                 cy += act_h + gap
+                # Rename (#202): a row of its own under the pair, only while a
+                # user preset is active - three cells did not fit the long
+                # languages. While renaming the row is the text field: type,
+                # Enter keeps the name, Esc leaves it as it was.
+                if self.state.get("preset_active") or self.renaming is not None:
+                    renaming = self.renaming is not None
+                    label = (self.rename_text + "|") if renaming else s["rename_preset"]
+                    items.append(Item("button", "rename_preset",
+                                      pygame.Rect(pad, cy, inner_w, act_h),
+                                      extra={"label": label, "filled": renaming}))
+                    cy += act_h + gap
 
             # The camera over the processed picture (native/lens.inl). Its
             # on/off is the tile; the block holds what it does, and can be set
@@ -2712,6 +2732,22 @@ class OverlayMenu:
                     out.append(("capture", None))
                 out.append(("convert_files", [str(path)]))
             return out
+        if self.renaming is not None and event.type in (
+                pygame.KEYDOWN, getattr(pygame, "TEXTINPUT", -1)):
+            # The rename field has the keyboard. Characters come as TEXTINPUT
+            # (any layout, IME too); KEYDOWN carries only the editing keys.
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    return self._finish_rename(False)
+                if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    return self._finish_rename(True)
+                if event.key == pygame.K_BACKSPACE:
+                    self.rename_text = self.rename_text[:-1]
+                return out
+            text = "".join(ch for ch in str(getattr(event, "text", ""))
+                           if ch.isprintable())
+            self.rename_text = (self.rename_text + text)[:PRESET_NAME_MAX]
+            return out
         if self.capturing is not None and event.type == pygame.KEYDOWN:
             # While we wait for a key the keyboard belongs to the field. Esc
             # cancels, otherwise the menu would close instead of cancelling the
@@ -3043,6 +3079,17 @@ class OverlayMenu:
                 return True
         return False
 
+    def _finish_rename(self, keep: bool) -> list[tuple]:
+        """End the rename field: keep the typed name (Enter, a second click)
+        or drop it (Esc). The keyboard goes back to the hotkeys either way."""
+        old, new = self.renaming, self.rename_text.strip()
+        self.renaming = None
+        self.rename_text = ""
+        out: list[tuple] = [("capture", None)]
+        if keep and old and new and new != old:
+            out.append(("rename_preset", old, new))
+        return out
+
     def _button_click(self, key: str) -> list[tuple]:
         """A plain button. The windows button opens the window list page,
         the fullscreen button returns the capture to the whole screen (the
@@ -3054,6 +3101,12 @@ class OverlayMenu:
             self.scroll = 0
             self.capturing = None
             return [("capture", None)]
+        if key == "rename_preset":
+            if self.renaming is None:
+                self.renaming = str(self.state.get("profile", ""))
+                self.rename_text = self.renaming
+                return [("capture", "rename_preset")]
+            return self._finish_rename(True)
         if key == "fullscreen":
             return [("button", "window_mode")]
         if key == "revert_profile":

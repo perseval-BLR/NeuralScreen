@@ -1442,6 +1442,33 @@ def apply_menu_action(st, action: tuple) -> None:
         # shuffle under the cursor mid-click (13.09). The cache is the freeze;
         # clearing it is a fresh reading, and the page stays where it is.
         st.window_list = None
+    elif kind == "rename_preset":
+        # A user preset gets the name typed in the rename field (#202). The
+        # built-in profiles keep theirs, and a name already taken is refused
+        # rather than silently overwriting the other preset.
+        old, new = str(action[1]), str(action[2]).strip()
+        s = UI_STRINGS[st.lang]
+        if old not in st.presets or not new or new == old:
+            return
+        if new in PROFILES or new in st.presets:
+            st.display.alert(s.get("preset_name_taken", "The name is taken: {}").format(new))
+            return
+        st.presets = {(new if k == old else k): v for k, v in st.presets.items()}
+        st.cfg["presets"] = st.presets
+        if st.cfg.get("profile") == old:
+            st.cfg["profile"] = new
+        if not settings_io.save_menu_layout(st):
+            st.presets = {(old if k == new else k): v for k, v in st.presets.items()}
+            st.cfg["presets"] = st.presets
+            if st.cfg.get("profile") == new:
+                st.cfg["profile"] = old
+            st.display.alert(s["save_fail"])
+            return
+        st.display.menu.set_state({"profiles": list(PROFILES) + list(st.presets),
+                                   "profile": st.cfg["profile"],
+                                   "preset_active": st.cfg["profile"] in st.presets})
+        print(f"[main] preset renamed: {old} -> {new}")
+        st.display.alert(s.get("preset_renamed", "Preset renamed: {}").format(new))
     elif kind == "capture":
         # While the menu waits for a keypress the global hotkeys must
         # be suspended: otherwise Num2 toggles the menu instead of

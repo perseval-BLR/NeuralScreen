@@ -39,6 +39,7 @@ Scope and honesty notes:
 
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -87,6 +88,12 @@ Scope and honesty notes:
   frame.** The pixels read back from the card were copied into a buffer of the
   worker's own and then once more into the program's shared section - 33 MB
   more per frame at 4K. They now go straight into the section.
+* **Presets can be renamed (#202).** Saved presets were "Preset 1", "Preset
+  2"... and a name could only be given by editing config.json. While a saved
+  preset is active, a **Rename preset** row under Save / Delete turns into a
+  text field: type the name, Enter keeps it, Esc leaves the old one. A
+  built-in profile's name or another preset's is refused. The global hotkeys
+  wait while the field has the keyboard.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 

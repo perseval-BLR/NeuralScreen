@@ -393,7 +393,7 @@ ALERT_ERROR_KEYS = (
     "gpu_nr_fail", "gpu_reverted", "gpu_split", "hotkey_bad", "hotkey_in_use",
     "hotkey_taken", "mon_fail", "motion_fallback", "numlock_off",
     "rec_save_fail", "record_failed_stage", "save_fail", "shot_fail",
-    "tray_missing", "win_fail", "win_none", "nr_overloaded",
+    "tray_missing", "win_fail", "win_none", "nr_overloaded", "preset_name_taken",
 )
 _ALERT_ERROR_LITERALS = (r"REC ERROR.*", r"No frame yet")
 _error_patterns: "list | None" = None
