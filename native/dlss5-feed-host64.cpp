@@ -5430,9 +5430,41 @@ enum class StageResult { Ok, SizeChanged, FormatChanged, Failed };
 // Graphics Capture produce the same kind of texture, so this half of the path
 // exists once. The caller owns the source frame and releases it afterwards -
 // duplication may only call ReleaseFrame() once the fence below has fired.
-static StageResult StageCapturedFrame(ID3D11Texture2D *frame, UINT *out_w, UINT *out_h,
-                                      DXGI_FORMAT *out_format = nullptr)
+// NS_GPU_WAIT_CAPTURE=1 (an experiment, off by default): the D3D12 queue
+// waits for the D3D11 copy instead of this thread. The swizzle is submitted at
+// once behind a GPU-side wait, the CPU waits once - for the swizzle - and the
+// duplication's frame is released after that. One CPU<->GPU hand-off less per
+// captured frame; for an A/B with NS_PHASE (the `dda(total)` phase).
+static bool GpuWaitCapture()
 {
+    static int cached = -1;
+    if (cached < 0)
+    {
+        char buf[8] = {};
+        cached = (GetEnvironmentVariableA("NS_GPU_WAIT_CAPTURE", buf, sizeof(buf)) > 0 &&
+                  buf[0] == '1') ? 1 : 0;
+        if (cached) Log("[cap] the D3D11 copy is waited for on the GPU (NS_GPU_WAIT_CAPTURE)");
+    }
+    return cached == 1;
+}
+
+// The D3D11 copy up to `value`, waited for on this thread.
+static bool WaitDdaCopy(UINT64 value)
+{
+    if (g_dda_signal == nullptr || g_dda_signal->GetCompletedValue() >= value) return true;
+    if (g_dda_fence_ev == nullptr)
+        g_dda_fence_ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (g_dda_fence_ev != nullptr &&
+        SUCCEEDED(g_dda_signal->SetEventOnCompletion(value, g_dda_fence_ev)))
+        WaitForSingleObject(g_dda_fence_ev, 5000);
+    return g_dda_signal->GetCompletedValue() >= value;
+}
+
+static StageResult StageCapturedFrame(ID3D11Texture2D *frame, UINT *out_w, UINT *out_h,
+                                      DXGI_FORMAT *out_format = nullptr,
+                                      UINT64 *gpu_wait_value = nullptr)
+{
+    if (gpu_wait_value != nullptr) *gpu_wait_value = 0;
     D3D11_TEXTURE2D_DESC fd = {};
     frame->GetDesc(&fd);
     if (out_w != nullptr) *out_w = fd.Width;
@@ -5569,6 +5601,12 @@ static StageResult StageCapturedFrame(ID3D11Texture2D *frame, UINT *out_w, UINT 
     // (measured by the phase profiler: acq=0.0, dda=13.0).
     // SetEventOnCompletion wakes the thread precisely.
     const UINT64 want = g_dda_fence_value;
+    if (gpu_wait_value != nullptr && SUCCEEDED(h.queue->Wait(g_dda_signal, want)))
+    {
+        *gpu_wait_value = want;
+        ++g_dda_fence_value;
+        return StageResult::Ok;
+    }
     const DWORD wait_ms = 5000;
     if (g_dda_fence_ev == nullptr)
         g_dda_fence_ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
@@ -5796,7 +5834,11 @@ static bool DdaGrab(VideoState &v)
     }
     UINT new_w = 0, new_h = 0;
     DXGI_FORMAT new_format = DXGI_FORMAT_UNKNOWN;
-    StageResult st = StageCapturedFrame(frame, &new_w, &new_h, &new_format);
+    // With NS_GPU_WAIT_CAPTURE the copy may still be running here: `pending`
+    // is its fence value, and the frame is released once it has finished.
+    UINT64 pending = 0;
+    StageResult st = StageCapturedFrame(frame, &new_w, &new_h, &new_format,
+                                        GpuWaitCapture() ? &pending : nullptr);
     frame->Release();
     res->Release();
     // NS_TEST_FAIL_STAGE=dda-format-flip: the legacy duplication behaves like
@@ -5806,14 +5848,16 @@ static bool DdaGrab(VideoState &v)
         ++test_flip_frames % 8 == 0)
     {
         Log("[test] the legacy duplication changed format");
+        if (pending) { WaitDdaCopy(pending); pending = 0; }
         CloseCaptureBridge();
         st = StageResult::FormatChanged;
     }
     // Desktop Duplication requires ReleaseFrame() only AFTER every read of the
     // frame has finished. StageCapturedFrame waits on the fence, so the copy
     // is done; releasing earlier let the compositor overwrite the surface
-    // mid-copy (torn frames on motion).
-    g_dda_dup->ReleaseFrame();
+    // mid-copy (torn frames on motion). A copy waited for on the GPU is
+    // released after the swizzle has waited for it (below).
+    if (!pending) g_dda_dup->ReleaseFrame();
     // A format change already rebuilt the bridge inside StageCapturedFrame
     // and said so; it costs this one frame and nothing else (#62). On the
     // legacy path a change means this driver alternates formats whatever the
@@ -5877,13 +5921,22 @@ static bool DdaGrab(VideoState &v)
                 Log("[cap] the duplication session's first frame is empty - "
                     "consumed, not shown");
             g_dda_empty_said = true;
+            if (pending) { WaitDdaCopy(pending); g_dda_dup->ReleaseFrame(); }
             return false;
         }
         g_dda_first_frame = false;
         Log("[cap] the duplication session's first frame carries the "
             "desktop - shown, not consumed");
     }
-    return SwizzleCaptureIntoColor(v);
+    const bool swizzled = SwizzleCaptureIntoColor(v);
+    if (pending)
+    {
+        // The swizzle's own wait covered the copy whenever it was submitted;
+        // a swizzle that failed before submitting is waited for here.
+        if (!WaitDdaCopy(pending)) Log("[cap] signal fence timeout");
+        g_dda_dup->ReleaseFrame();
+    }
+    return swizzled;
 }
 
 // ---------------------------------------------------------------------------

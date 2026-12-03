@@ -37,6 +37,7 @@ Scope and honesty notes:
 
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -75,6 +76,12 @@ Scope and honesty notes:
   program's own work overlaps the card's (+23.6% measured on the NR-only path
   when it came in). With Frame Generation on it never did: the program waited
   for the network, DLSS-G and the hand-over to the presenter on every frame.
+* **An experiment for the capture's hand-off (`NS_GPU_WAIT_CAPTURE=1`, off by
+  default).** Each captured desktop frame was copied on one GPU device and
+  waited for on the CPU before the next step could even be submitted. With the
+  switch the GPU queue waits for the copy itself and the CPU waits once per
+  frame instead of twice. Off by default until it has been measured on more
+  machines; `NS_PHASE=1` shows the effect in the `dda(total)` phase.
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 
