@@ -147,6 +147,7 @@ import startup
 import settings_io
 import pipeline
 import pointer
+from overload import OverloadWatch
 from pacing import FramePacer, FrameRateMeter
 # The restart cooldown is the loop's business too: it is what the
 # deferred apply waits for.
@@ -870,6 +871,7 @@ def main() -> int:
             startup_pending = False
             _open_startup_menu(st)
         nr_rate = FrameRateMeter(FPS_LOG_INTERVAL)
+        overload = OverloadWatch()
         frame_pacer = FramePacer()
         last_log = time.monotonic()
         last_fps = 0.0
@@ -1535,6 +1537,14 @@ def main() -> int:
                 st.work_frame = None
                 continue
             _perf("recv", t0)
+            slow = overload.feed(time.monotonic(), st.perf["recv"][-1], not bypass)
+            if slow is not None:
+                print(f"[main] NR cannot keep up: the worker's reply takes "
+                      f"{slow:.0f} ms (passes {getattr(st, 'nr_passes', 1)}, "
+                      f"work {st.work_w}x{st.work_h}, FG "
+                      f"{'x' + str(st.cfg.get('frame_multiplier', 2)) if st.cfg.get('frame_generation') else 'off'})")
+                st.display.alert(UI_STRINGS[st.lang]["nr_overloaded"].format(ms=int(slow)),
+                                 duration=8.0)
             # A frame arrived - the failure chain is broken. Without the reset
             # the counter accumulated across the whole session and three
             # unrelated failures (even an hour apart) turned NR off.

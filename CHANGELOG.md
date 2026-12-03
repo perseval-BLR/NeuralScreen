@@ -33,6 +33,7 @@ Scope and honesty notes:
 ## Unreleased
 
 
+
 * **The overlay no longer takes the foreground (#195, #198).** Three places
   that place or resize the overlay - its creation, laying it over the whole
   screen and the veil of a mode switch - did not say "do not activate". Right
@@ -46,6 +47,14 @@ Scope and honesty notes:
   picture by itself after 10 s without a word from the program and shows it
   again when the program speaks; and Ctrl+Alt+Q that the main loop has not
   taken within 8 s ends the program from the hotkey thread.
+* **The program says when the card cannot keep up (#192, #195, #198).** With
+  too much asked of it - NR passes, a high work scale or FG multiplier, a heavy
+  game in focus - each frame took hundreds of milliseconds, the picture lagged
+  seconds behind and the program looked hung, without a word. When the
+  worker's answer stays above 200 ms a frame for a few seconds, a pop-up now
+  says so, with the number and what to lower (once, and again only after it
+  recovered or two minutes later). It counts as an error: it stays with
+  notifications set to "Errors".
 
 ## v2.6.5 - 2026-11-15 - FG Lite, a multiplier that follows the display, and a package that can explain itself
 
