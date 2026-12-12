@@ -37,6 +37,7 @@ Scope and honesty notes:
 
 
 
+
 * **The FPS counter shows on the first start after an update (#204).** Whether
   the card runs NR was read from one line of the worker's log, looked for only
   among its last 80 lines. A first start after an update logs much more before
@@ -73,6 +74,10 @@ Scope and honesty notes:
   so clicking the one already ticked flipped NR the other way. And the
   "card cannot keep up" alert no longer counts the time the program spent on
   its own commands (starting a recording, say) as the worker's.
+* **A CPU recording no longer draws on the screen.** Without the worker's own
+  picture window, the pointer and the open menu baked into a recorded frame
+  went into the very buffer then shown on screen - a second, lagging pointer
+  and a doubled menu. They now go into the recording's own copy.
 
 ## v2.7.0 - 2026-12-03 - A program that cannot hang over your screen, the card telling you when it cannot keep up, no work on repeated pictures, preset names
 

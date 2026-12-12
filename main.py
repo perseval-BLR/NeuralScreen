@@ -1588,9 +1588,14 @@ def main() -> int:
                     # the frame ourselves. frombuffer references the numpy
                     # buffer (no copy): the blit writes straight into
                     # output_rgba.
+                    # Without the worker's own window this same buffer is
+                    # what gets shown below: bake into a copy, or the screen
+                    # shows a second, lagging pointer and a doubled menu.
+                    rec_frame = (st.output_rgba if st.present_mode
+                                 else st.output_rgba.copy())
                     try:
                         surf = pygame.image.frombuffer(
-                            st.output_rgba, (st.output_rgba.shape[1], st.output_rgba.shape[0]), "RGBX")
+                            rec_frame, (rec_frame.shape[1], rec_frame.shape[0]), "RGBX")
                         st.display.draw_capture_overlay(surf)
                     except Exception as menu_exc:
                         print(f"[main] menu was not baked into the recorded frame: {menu_exc}",
@@ -1604,7 +1609,7 @@ def main() -> int:
                             ox, oy = getattr(st, "mon_origin", (0, 0))
                             area = (ox, oy, *st.capture.resolution)
                         if area:
-                            pointer.draw_pointer(st.output_rgba, area)
+                            pointer.draw_pointer(rec_frame, area)
                     except Exception as ptr_exc:
                         if not getattr(st, "pointer_bake_failed", False):
                             st.pointer_bake_failed = True
@@ -1616,7 +1621,7 @@ def main() -> int:
                     # loop). A recording error stops the recording, not the
                     # window.
                     try:
-                        st.recorder.write(st.output_rgba)
+                        st.recorder.write(rec_frame)
                     except Exception as rec_exc:
                         print(f"[main] frame write failed ({rec_exc}) - "
                               f"stopping the recording", file=sys.stderr)
