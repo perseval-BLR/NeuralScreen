@@ -116,6 +116,16 @@ class TrayController:
         self._set_state(nr=not self._state["nr"])
         self._cmd("toggle")
 
+    # The two items are states, not one switch: clicking the one already
+    # ticked used to flip NR the other way.
+    def _nr_on(self, icon, item) -> None:
+        if not self._state["nr"]:
+            self._toggle_nr(icon, item)
+
+    def _nr_off(self, icon, item) -> None:
+        if self._state["nr"]:
+            self._toggle_nr(icon, item)
+
     def _open_settings(self, icon, item) -> None:
         self._cmd("settings")
 
@@ -133,9 +143,9 @@ class TrayController:
 
     def _build_menu(self):
         return pystray.Menu(
-            pystray.MenuItem(lambda item: self._labels["nr_on"], self._toggle_nr,
+            pystray.MenuItem(lambda item: self._labels["nr_on"], self._nr_on,
                              checked=lambda item: self._state["nr"]),
-            pystray.MenuItem(lambda item: self._labels["nr_off"], self._toggle_nr,
+            pystray.MenuItem(lambda item: self._labels["nr_off"], self._nr_off,
                              checked=lambda item: not self._state["nr"]),
             pystray.Menu.SEPARATOR,
             # A callable, read on every update_menu(): the f-string was

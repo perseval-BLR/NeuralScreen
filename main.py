@@ -1431,6 +1431,9 @@ def main() -> int:
             # gone out and the recv below is mandatory.
 
             t0 = time.perf_counter()
+            # Time spent running commands inside the wait below: not the
+            # worker's, so the overload alert does not count it.
+            commands_ms = 0.0
             try:
                 st.output_rgba = None
                 recv_reader = st.reader
@@ -1473,6 +1476,7 @@ def main() -> int:
                             st.running = False
                             break
                         recv_deadline += time.monotonic() - commands_from
+                        commands_ms += (time.monotonic() - commands_from) * 1000.0
                         if st.reader is not recv_reader:
                             break  # a command restarted the worker
                         continue
@@ -1537,7 +1541,8 @@ def main() -> int:
                 st.work_frame = None
                 continue
             _perf("recv", t0)
-            slow = overload.feed(time.monotonic(), st.perf["recv"][-1], not bypass)
+            slow = overload.feed(time.monotonic(), st.perf["recv"][-1] - commands_ms,
+                                 not st.paused)
             if slow is not None:
                 print(f"[main] NR cannot keep up: the worker's reply takes "
                       f"{slow:.0f} ms (passes {getattr(st, 'nr_passes', 1)}, "

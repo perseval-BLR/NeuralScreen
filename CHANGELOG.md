@@ -36,6 +36,7 @@ Scope and honesty notes:
 
 
 
+
 * **The FPS counter shows on the first start after an update (#204).** Whether
   the card runs NR was read from one line of the worker's log, looked for only
   among its last 80 lines. A first start after an update logs much more before
@@ -68,6 +69,10 @@ Scope and honesty notes:
   next frame report a false timeout; the pixels' sequence number no longer
   repeats a value; and the pointer pass no longer leaks a buffer on every
   retry when video memory is short.
+* **The tray's "NR: ON" no longer turns NR off.** Both items were one switch,
+  so clicking the one already ticked flipped NR the other way. And the
+  "card cannot keep up" alert no longer counts the time the program spent on
+  its own commands (starting a recording, say) as the worker's.
 
 ## v2.7.0 - 2026-12-03 - A program that cannot hang over your screen, the card telling you when it cannot keep up, no work on repeated pictures, preset names
 
