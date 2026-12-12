@@ -929,6 +929,10 @@ def bring_up(st) -> None:
         hotkey_overrides = {}
     st.hotkey_bindings = build_bindings(hotkey_overrides)
     st.hotkeys = HotkeyController(st.tray_commands, st.hotkey_bindings)
+    # Even the quit hotkey's hard way out (a stalled main loop, hotkeys.py)
+    # gives game windows their frames back and takes the tray icon away -
+    # what main's own shutdown would have done (#176).
+    st.hotkeys.emergency_cleanup = lambda: _emergency_cleanup(st)
     # The master switch (#134) is applied BEFORE the thread starts: with it
     # off the keys are never registered in the first place, so there is no
     # window in which a game could lose a numpad press to a program the user
@@ -1081,3 +1085,15 @@ def bring_up(st) -> None:
     st.next_auto_revive = 0.0      # monotonic deadline; 0 = no revive pending
     st.consecutive_restarts = 0
     st.guide_fails = 0
+
+
+def _emergency_cleanup(st) -> None:
+    """What the hard exit must still undo; each step on its own."""
+    import commands
+    for step in (lambda: commands.restore_borderless(st),
+                 lambda: st.tray.stop(),
+                 lambda: st.taskbar.stop()):
+        try:
+            step()
+        except Exception as exc:  # noqa: BLE001 - leaving anyway
+            print(f"[main] emergency cleanup step failed ({exc})", flush=True)

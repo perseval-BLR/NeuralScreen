@@ -8,8 +8,10 @@ GPU, a hang):
   after the next Present, never with a frame from before the silence;
 * the client: the quit hotkey is received on its own thread but carried out
   by the main loop; a quit the loop has not taken within QUIT_GRACE_S ends
-  the process from the hotkey thread. A quit the loop did take is left to the
-  orderly shutdown.
+  the process from the hotkey thread - after the emergency cleanup (frames of
+  game windows, the tray icon), and not while a worker is starting (a long
+  wait, not a hang). A quit the loop did take is left to the orderly
+  shutdown.
 
 Checked on the real worker with its own picture window (off-screen) and the
 wait pinned to 1 s (NS_CLIENT_WATCHDOG_MS), and on the real HotkeyController
@@ -118,11 +120,20 @@ QUIT_CHILD = textwrap.dedent(r"""
     sys.path.insert(0, sys.argv[1])
     import hotkeys
     hotkeys.QUIT_GRACE_S = 0.5
+    mode = sys.argv[2]
     hk = hotkeys.HotkeyController(queue.Queue())
-    hk._deliver("quit", time.monotonic())
-    if sys.argv[2] == "taken":
-        hk.quit_taken.set()
-    time.sleep(2.0)
+    hk.emergency_cleanup = lambda: print("CLEANUP", flush=True)
+    if mode == "busy":
+        with hotkeys.long_wait():
+            hk._deliver("quit", time.monotonic())
+            time.sleep(1.5)            # a worker start: no exit meanwhile
+            print("survived the long wait", flush=True)
+        time.sleep(2.0)
+    else:
+        hk._deliver("quit", time.monotonic())
+        if mode == "taken":
+            hk.quit_taken.set()
+        time.sleep(2.0)
     print("still running")
     sys.exit(0)
 """)
@@ -130,16 +141,24 @@ QUIT_CHILD = textwrap.dedent(r"""
 
 def _quit_part(failures: list) -> None:
     app = str(BASE / "app")
-    for mode, want_code in (("stalled", 3), ("taken", 0)):
+    for mode, want_code in (("stalled", 3), ("taken", 0), ("busy", 3)):
         t0 = time.perf_counter()
         proc = subprocess.run([sys.executable, "-c", QUIT_CHILD, app, mode],
                               capture_output=True, text=True, timeout=30)
         took = time.perf_counter() - t0
+        out = proc.stdout + proc.stderr
         print(f"    quit {mode}: exit {proc.returncode} after {took:.1f} s")
         if proc.returncode != want_code:
-            failures.append(f"a quit the main loop {'never' if mode == 'stalled' else 'did'} "
-                            f"took ended with code {proc.returncode}, expected {want_code}: "
-                            f"{(proc.stdout + proc.stderr).strip()[-200:]}")
+            failures.append(f"quit ({mode}) ended with code {proc.returncode}, expected "
+                            f"{want_code}: {out.strip()[-200:]}")
+        if want_code == 3 and "CLEANUP" not in out:
+            failures.append(f"quit ({mode}): the hard exit skipped the emergency cleanup "
+                            f"(frames of game windows, the tray icon)")
+        if want_code == 0 and "CLEANUP" in out:
+            failures.append("a quit the main loop took ran the emergency cleanup")
+        if mode == "busy" and "survived the long wait" not in out:
+            failures.append("a quit pressed while a worker was starting ended the program "
+                            "before the start was done")
 
 
 def main() -> int:

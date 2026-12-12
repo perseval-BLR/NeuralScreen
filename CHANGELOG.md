@@ -32,6 +32,7 @@ Scope and honesty notes:
 
 ## Unreleased
 
+
 * **The FPS counter shows on the first start after an update (#204).** Whether
   the card runs NR was read from one line of the worker's log, looked for only
   among its last 80 lines. A first start after an update logs much more before
@@ -40,6 +41,12 @@ Scope and honesty notes:
   the answer stayed "not known yet" for the whole session: no FPS counter, a
   grey dot instead of the green one. The program now reads every line the
   worker wrote, and "not known yet" no longer hides the counter.
+* **The emergency quit tidies up and waits out a starting worker.** Ctrl+Alt+Q
+  that the stalled program cannot take ends it after 8 s (2.7.0) - but it left
+  game windows without the frame the program had taken off them and a ghost
+  icon in the tray, and it could fire while a worker was legitimately starting
+  (NGX warm-up takes tens of seconds). It now gives the frames back and
+  removes the icon first, and waits for a starting worker.
 
 ## v2.7.0 - 2026-12-03 - A program that cannot hang over your screen, the card telling you when it cannot keep up, no work on repeated pictures, preset names
 

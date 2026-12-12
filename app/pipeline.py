@@ -33,6 +33,7 @@ import numpy as np
 import channels
 import power
 import settings_io
+from hotkeys import long_wait
 from capture import (ScreenCapture, _refresh_dxcam_factory,
                      list_monitors, monitor_origin, monitor_size,
                      resolve_output_idx)
@@ -258,11 +259,14 @@ def bind_worker_to_job(worker: subprocess.Popen) -> bool:
         return False
 
 
-def start_worker(params: dict, width: int, height: int, warmup: int,
+def _start_worker(params: dict, width: int, height: int, warmup: int,
                  full_w: int = 0, full_h: int = 0,
                  shm: "SharedFrameBuffer | None" = None) -> tuple[
                      subprocess.Popen, list[str], WorkerReader, threading.Event]:
     """Start the NGX worker in --live mode and send the header.
+
+    Inside hotkeys.long_wait: the start can take tens of seconds (NGX warm-up),
+    and a quit pressed meanwhile is not a hang (#195).
 
     width/height is the work resolution (the NGX feature), full_w/full_h is
     the size of the input frames coming from Python (the worker resizes them
@@ -324,6 +328,12 @@ def start_worker(params: dict, width: int, height: int, warmup: int,
         # A failed header/reader/SHM negotiation must not orphan the process.
         shutdown_worker(worker, stop)
         raise
+
+
+def start_worker(*args, **kwargs):
+    """_start_worker inside hotkeys.long_wait (see its docstring)."""
+    with long_wait():
+        return _start_worker(*args, **kwargs)
 
 
 def restart_worker(worker: subprocess.Popen, params: dict, width: int, height: int,

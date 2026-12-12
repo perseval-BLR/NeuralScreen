@@ -335,6 +335,29 @@ class HotkeyPress(str):
 #: order, however long a recording takes to finish.
 QUIT_GRACE_S = 8.0
 
+#: Long waits the main loop is legitimately in - a worker starting (NGX and
+#: TensorRT warm-up, up to 45 s): a quit pressed meanwhile is not a stall, so
+#: the grace starts over until the wait is done. A counter, entered and left
+#: with `long_wait`, read by the quit watchdog.
+_long_waits = 0
+_long_waits_lock = threading.Lock()
+
+
+class long_wait:
+    """`with long_wait():` around a wait the quit watchdog must not take for a hang."""
+
+    def __enter__(self):
+        global _long_waits
+        with _long_waits_lock:
+            _long_waits += 1
+        return self
+
+    def __exit__(self, *exc):
+        global _long_waits
+        with _long_waits_lock:
+            _long_waits -= 1
+        return False
+
 
 class HotkeyController:
     """Registers the global hotkeys; commands go into a queue."""
@@ -344,6 +367,11 @@ class HotkeyController:
         # Set by the main loop when it takes a quit (commands.process_commands).
         self.quit_taken = threading.Event()
         self._quit_armed = False
+        self._quit_lock = threading.Lock()
+        #: What has to be undone even on the hard way out: set by the program
+        #: (the frames taken off game windows, the tray icon). Called from the
+        #: hotkey thread - only calls that are safe from any thread belong here.
+        self.emergency_cleanup = None
         # {} is a real answer: every command was taken off the keyboard (#134).
         self._bindings = DEFAULT_BINDINGS if bindings is None else bindings
         self._thread: threading.Thread | None = None
@@ -543,17 +571,28 @@ class HotkeyController:
 
     def _deliver(self, cmd: str, now: float) -> None:
         self._commands.put(HotkeyPress(cmd, now))
-        if cmd == "quit" and not self._quit_armed:
+        if cmd != "quit":
+            return
+        with self._quit_lock:
+            if self._quit_armed:
+                return
             self._quit_armed = True
-            threading.Thread(target=self._quit_or_end, daemon=True,
-                             name="quit-watchdog").start()
+        threading.Thread(target=self._quit_or_end, daemon=True,
+                         name="quit-watchdog").start()
 
     def _quit_or_end(self) -> None:
-        if self.quit_taken.wait(QUIT_GRACE_S):
-            return
-        print(f"[main] exit: the quit hotkey was not taken by the main loop in "
-              f"{QUIT_GRACE_S:.0f} s - ending the process", flush=True)
-        os._exit(3)
+        while not self.quit_taken.wait(QUIT_GRACE_S):
+            if _long_waits > 0:
+                continue        # a worker starting is not a hang: wait it out
+            print(f"[main] exit: the quit hotkey was not taken by the main loop in "
+                  f"{QUIT_GRACE_S:.0f} s - ending the process", flush=True)
+            cleanup = self.emergency_cleanup
+            if cleanup is not None:
+                try:
+                    cleanup()
+                except Exception as exc:  # noqa: BLE001 - leaving anyway
+                    print(f"[main] the emergency cleanup failed ({exc})", flush=True)
+            os._exit(3)
 
     def _unregister(self) -> None:
         if not self._active:
