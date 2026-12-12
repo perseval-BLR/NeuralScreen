@@ -35,6 +35,7 @@ Scope and honesty notes:
 
 
 
+
 * **The FPS counter shows on the first start after an update (#204).** Whether
   the card runs NR was read from one line of the worker's log, looked for only
   among its last 80 lines. A first start after an update logs much more before
@@ -60,6 +61,13 @@ Scope and honesty notes:
   frames between the network's showed the previous network frame's output
   over the current picture. The interval now needs a working stabilizer, and
   a frame it cannot carry shows the plain picture.
+* **Smaller fixes from a code audit.** After a stall the picture no longer
+  flashes over the desktop for a frame when its window was minimised
+  meanwhile; the watchdog's hide can no longer overtake a show the worker
+  asked for after it; a desktop copy that once timed out no longer makes the
+  next frame report a false timeout; the pixels' sequence number no longer
+  repeats a value; and the pointer pass no longer leaks a buffer on every
+  retry when video memory is short.
 
 ## v2.7.0 - 2026-12-03 - A program that cannot hang over your screen, the card telling you when it cannot keep up, no work on repeated pictures, preset names
 

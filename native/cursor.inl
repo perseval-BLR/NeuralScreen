@@ -206,6 +206,9 @@ static bool CursorResources(const D3D12_RESOURCE_DESC &frame)
     auto &s = g_cursor;
     if (!s.image)
     {
+        // A previous attempt may have made the upload buffer and failed on the
+        // image: let it go, or each retry leaks one.
+        if (s.upload != nullptr) { s.upload->Release(); s.upload = nullptr; s.upload_ptr = nullptr; }
         s.image = MakeTex(kCursorTex, kCursorTex, DXGI_FORMAT_R8G8B8A8_UNORM, false);
         s.image_fresh = true;
         D3D12_HEAP_PROPERTIES up = {};

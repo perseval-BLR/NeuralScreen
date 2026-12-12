@@ -2500,7 +2500,7 @@ static std::atomic<bool>          g_present_reshow{false};
 // The client watchdog (#195, #198): a client that stops talking - its main
 // loop stalled on an overloaded GPU, a hang - left our topmost picture frozen
 // over every window, and the only way out was killing the process. When no
-// message has come for kClientSilentMs, a thread of its own hides the picture
+// message has come for 10 s, a thread of its own hides the picture
 // (ShowWindowAsync: the window belongs to the frame thread); the next message
 // asks for it back through the ordinary re-show after a Present.
 // NS_CLIENT_WATCHDOG_MS pins the wait (the tests).
@@ -4920,6 +4920,7 @@ static bool DeliverPixels(const std::vector<BYTE> &output, uint32_t index,
         memcpy(g_out_map + 8, output.data(), output.size());
         ++seq;                              // even: done
         memcpy(g_out_map, &seq, sizeof(seq));
+        g_out_seq = seq;                    // or the next frame repeats this odd value
         VideoResultHeader out = { OUT_MAGIC, index, OUT_STATUS_OK | g_frame_status,
                                   OUT_BYTES_IN_SHM, g_last_eval_result, pts };
         return WriteExact(g_wire, &out, sizeof(out));
@@ -5465,6 +5466,7 @@ static bool WaitDdaCopy(UINT64 value)
     if (g_dda_signal == nullptr || g_dda_signal->GetCompletedValue() >= value) return true;
     if (g_dda_fence_ev == nullptr)
         g_dda_fence_ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (g_dda_fence_ev != nullptr) ResetEvent(g_dda_fence_ev);   // a late earlier completion
     if (g_dda_fence_ev != nullptr &&
         SUCCEEDED(g_dda_signal->SetEventOnCompletion(value, g_dda_fence_ev)))
         WaitForSingleObject(g_dda_fence_ev, 5000);
@@ -5623,6 +5625,10 @@ static StageResult StageCapturedFrame(ID3D11Texture2D *frame, UINT *out_w, UINT 
         g_dda_fence_ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (g_dda_signal->GetCompletedValue() < want)
     {
+        // Reset first: an earlier wait that timed out left its registration
+        // behind, and the late copy's completion set the event - the next
+        // wait returned at once and reported a false timeout.
+        if (g_dda_fence_ev != nullptr) ResetEvent(g_dda_fence_ev);
         if (g_dda_fence_ev != nullptr &&
             SUCCEEDED(g_dda_signal->SetEventOnCompletion(want, g_dda_fence_ev)))
             WaitForSingleObject(g_dda_fence_ev, wait_ms);
@@ -7706,8 +7712,13 @@ static int RunVideo()
                     const HWND hwnd = g_present_hwnd;
                     if (last == 0 || hwnd == nullptr || g_watchdog_hidden.load()) continue;
                     if (GetTickCount64() - last < silent_ms || !IsWindowVisible(hwnd)) continue;
-                    ShowWindowAsync(hwnd, SW_HIDE);
+                    // The flag first: a message arriving from here on finds
+                    // it and asks for the picture back. The hide itself is a
+                    // plain ShowWindow - sent to the window's thread and done
+                    // before it returns, so a show the frame thread asks for
+                    // afterwards cannot be overtaken by a queued hide.
                     g_watchdog_hidden = true;
+                    ShowWindow(hwnd, SW_HIDE);
                     Log("[present] the client has been silent for %lu ms - the picture is "
                         "hidden until it speaks again", silent_ms);
                 }
@@ -7738,8 +7749,10 @@ static int RunVideo()
         {
             // Back the ordinary way: shown after the next Present, below the
             // panel, never with a frame from before the silence.
+            // Window mode leaves it to FollowCapturedWindow, which knows
+            // whether the target was minimised meanwhile.
             g_present_shown = false;
-            g_present_reshow = true;
+            if (!g_wgc_active) g_present_reshow = true;
             Log("[present] the client speaks again - the picture comes back after the next frame");
         }
         // 13 is PPRM (passes 2..N get their own set): a command that changes
