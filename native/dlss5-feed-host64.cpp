@@ -6812,8 +6812,12 @@ static bool EvaluateVideo(VideoState &v, int reset, UINT64 *submitted = nullptr)
     // NrInterval). Only with a history to carry and nothing asking for a reset.
     static unsigned interval_phase = 0;
     const unsigned interval = NrInterval();
+    // A carry needs a history the stabilizer will really carry: at strength 0
+    // it only copies the edit through (STAB_FLAG_PASS), which on a carry
+    // frame would be the previous network frame's stale output.
     const bool carry = interval > 1 && v.nr_small && v.residual && StabRequested() &&
-                       g_stab.valid && reset == 0 && interval_phase != 0;
+                       StabStrength() > 0.0f && g_stab.valid && reset == 0 &&
+                       interval_phase != 0;
     interval_phase = (reset != 0 || interval < 2) ? 1u % (std::max)(interval, 1u)
                                                   : (interval_phase + 1u) % interval;
     if (passes > NR_MAX_PASSES) passes = NR_MAX_PASSES;
@@ -6918,12 +6922,16 @@ static bool EvaluateVideo(VideoState &v, int reset, UINT64 *submitted = nullptr)
         ID3D12Resource *edit = v.nr_out;
         if (StabRequested() && StabilizeEdit(v, nw, nh, reset != 0, carry))
             edit = g_stab.out;
+        // No network ran and nothing carried its edit (the stabilizer could
+        // not run this frame): the plain picture, never the stale nr_out.
+        else if (carry)
+            edit = v.nr_in;
         if (v.residual)
             ResidualCompose(v.color.tex, v.nr_in, edit, cw, ch, v.output,
                             v.residual_strength);
         else
             ScaleColorInto(edit, nw, nh, v.output, cw, ch, 1);
-        if (edit != v.nr_out) StabAfterCompose();
+        if (edit == g_stab.out) StabAfterCompose();
         D3D12_RESOURCE_BARRIER back = Transition(
             v.nr_out, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
             D3D12_RESOURCE_STATE_UNORDERED_ACCESS);

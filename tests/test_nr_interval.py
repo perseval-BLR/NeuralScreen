@@ -18,7 +18,9 @@ interval 3 against the network on every frame, on the same frames:
   alternates between frames with the edit and frames without it (measured:
   the output's warp error about 3x), which is why the mode is an experiment
   and off by default;
-* the worker says the interval is on.
+* the worker says the interval is on;
+* with the stabilizer at strength 0 (nothing to carry the edit) the network
+  runs on every frame - it used to show the previous network frame instead.
 
 Run:  runtime\python.exe tests\test_nr_interval.py
 """
@@ -36,9 +38,10 @@ from paths import WORKER_EXE  # noqa: E402
 FRAMES = 30
 
 
-def _metrics(variant: str, interval: str):
+def _metrics(variant: str, interval: str, extra: dict | None = None):
     scene = hz.make_scene("object", FRAMES, seed=1)
-    run = hz.run_worker(scene, variant, FRAMES, env={"NS_NR_INTERVAL": interval})
+    run = hz.run_worker(scene, variant, FRAMES,
+                        env=dict({"NS_NR_INTERVAL": interval}, **(extra or {})))
     if not run.ok:
         raise RuntimeError(f"object/{variant} interval {interval}: {run.error}")
     return hz.stability_metrics(scene, run.outputs, skip=4), run.log
@@ -68,6 +71,18 @@ def main() -> int:
         elif third["edit_mov"] > 0.6 * every["edit_mov"]:
             failures.append(f"with wrong vectors the carried edit is dragged along at "
                             f"{third['edit_mov']:.2f} of {every['edit_mov']:.2f} - a ghost")
+    # With the stabilizer at strength 0 there is nothing to carry the edit:
+    # the interval must not skip the network then (it showed the previous
+    # network frame on every other frame).
+    plain, _ = _metrics("gt", "1", {"NS_STAB_STRENGTH": "0"})
+    nocarry, _ = _metrics("gt", "3", {"NS_STAB_STRENGTH": "0"})
+    print(f"    strength 0: output warp {plain['warp_out_mov']:.3f} -> "
+          f"{nocarry['warp_out_mov']:.3f}, edit {plain['edit_mov']:.2f} -> "
+          f"{nocarry['edit_mov']:.2f}")
+    if (nocarry["warp_out_mov"] > 1.15 * plain["warp_out_mov"]
+            or abs(nocarry["edit_mov"] - plain["edit_mov"]) > 0.1 * plain["edit_mov"]):
+        failures.append("with the stabilizer at strength 0 the interval still skipped "
+                        "the network")
     for f in failures:
         print("FAIL:", f)
     if failures:

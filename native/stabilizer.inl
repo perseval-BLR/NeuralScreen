@@ -404,6 +404,9 @@ static bool StabilizeEdit(VideoState &v, UINT nw, UINT nh, bool reset, bool repr
 {
     auto &s = g_stab;
     if (!EnsureStab(v, nw, nh)) return false;
+    // A carry (NS_NR_INTERVAL) with no history to carry - EnsureStab just
+    // rebuilt it - is refused: the caller then shows the plain picture.
+    if (reproject && !s.valid) return false;
     const unsigned r = s.parity, w = 1u - r;
     if (s.fresh)
     {

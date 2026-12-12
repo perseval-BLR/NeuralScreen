@@ -34,6 +34,7 @@ Scope and honesty notes:
 
 
 
+
 * **The FPS counter shows on the first start after an update (#204).** Whether
   the card runs NR was read from one line of the worker's log, looked for only
   among its last 80 lines. A first start after an update logs much more before
@@ -54,6 +55,11 @@ Scope and honesty notes:
   It now follows the rename. And a rename field left open when the menu was
   closed from the tray or the taskbar kept taking the keyboard on the next
   open; closing the menu now ends it.
+* **`NS_NR_INTERVAL` no longer shows a stale frame.** With the stabilizer at
+  strength 0 (`NS_STAB_STRENGTH=0`), or when it could not run on a frame, the
+  frames between the network's showed the previous network frame's output
+  over the current picture. The interval now needs a working stabilizer, and
+  a frame it cannot carry shows the plain picture.
 
 ## v2.7.0 - 2026-12-03 - A program that cannot hang over your screen, the card telling you when it cannot keep up, no work on repeated pictures, preset names
 
