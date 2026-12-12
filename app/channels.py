@@ -334,6 +334,7 @@ def forget_verdict(st) -> None:
     """
     st.gpu_ok = None
     st.gpu_alerted = False
+    st.gpu_scan_mark = None
 
 
 def probe_window_capture(st, hwnd: int) -> tuple:

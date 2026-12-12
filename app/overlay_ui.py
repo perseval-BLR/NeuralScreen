@@ -340,7 +340,10 @@ def status_readings(state: dict, stats: dict, s: dict) -> list[str]:
     gpu_ok = stats.get("gpu_ok")
     if gpu_ok is None:
         gpu_ok = state.get("gpu_ok", True)
-    if not bool(gpu_ok):
+    # Only a card the worker REFUSED has no readings. None is "not said yet"
+    # (settings_io.nr_verdict) - and it could stay that way for a whole
+    # worker, which hid the FPS counter (#204).
+    if gpu_ok is False:
         return []
     paused = not bool(nr_on)
     out: list[str] = []

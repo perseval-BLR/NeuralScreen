@@ -30,6 +30,17 @@ Scope and honesty notes:
 
 ---
 
+## Unreleased
+
+* **The FPS counter shows on the first start after an update (#204).** Whether
+  the card runs NR was read from one line of the worker's log, looked for only
+  among its last 80 lines. A first start after an update logs much more before
+  the program first looks (the first compatibility check, NGX and Frame
+  Generation set up for the first time), the line fell out of that window, and
+  the answer stayed "not known yet" for the whole session: no FPS counter, a
+  grey dot instead of the green one. The program now reads every line the
+  worker wrote, and "not known yet" no longer hides the counter.
+
 ## v2.7.0 - 2026-12-03 - A program that cannot hang over your screen, the card telling you when it cannot keep up, no work on repeated pictures, preset names
 
 

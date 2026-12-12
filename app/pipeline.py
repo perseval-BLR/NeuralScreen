@@ -1490,7 +1490,7 @@ def gpu_came_up(st, timeout: float = GPU_VERDICT_TIMEOUT) -> bool:
         worker = getattr(st, "worker", None)
         if worker is not None and worker.poll() is not None:
             return False
-        verdict = nr_verdict(reversed(st.worker_logs[-120:]))
+        verdict = nr_verdict(reversed(st.worker_logs))   # all of it (#204)
         if verdict is not None:
             return verdict
         time.sleep(0.1)

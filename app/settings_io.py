@@ -1402,7 +1402,23 @@ def refresh_gpu_ok(st) -> None:
     # architecture" lives inside nvngx_dlssnr.dll and never reaches its
     # stderr), and SAFE PASSTHROUGH is the same verdict - the worker stays
     # alive and shows the raw frame, so: no feature, no NR.
-    verdict = nr_verdict(reversed(st.worker_logs[-80:]))
+    # Every line since the last call, not the last 80 (#204): a first start
+    # after an update logs a great deal between "feature 18 ready" and the
+    # loop's first call (the first compatibility pass, NGX and DLSS-G
+    # creation), the line fell out of the window, the verdict stayed "not
+    # said" for the whole worker - and with it the FPS counter and the green
+    # dot. The newest line seen is remembered by identity (each line is its
+    # own string object), so a call reads only what arrived since.
+    logs = st.worker_logs
+    mark = getattr(st, "gpu_scan_mark", None)
+    last = mark[1] if mark is not None and mark[0] is logs else None
+    fresh = []
+    for line in reversed(logs):
+        if last is not None and line is last:
+            break
+        fresh.append(line)
+    st.gpu_scan_mark = (logs, logs[-1] if logs else None)
+    verdict = nr_verdict(iter(fresh))
     if verdict is None:
         return
     st.gpu_ok = verdict
