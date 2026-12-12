@@ -89,6 +89,12 @@ def _check_menu(failures: list) -> None:
                                                 mod=0, unicode="\x1b", scancode=0))
     if acts != [("capture", None)] or menu.renaming is not None:
         failures.append(f"Esc asked for {acts} and left renaming={menu.renaming!r}")
+    # Closed from the tray or the taskbar with the field open: the field goes.
+    menu = _menu(profile="Preset 1", preset_active=True)
+    menu._activate_item(_item(menu, "rename_preset"))
+    menu.visible = False
+    if menu.renaming is not None or menu.rename_text:
+        failures.append("closing the menu left the rename field open")
     print(f"    menu: Rename row only for a user preset, fits {len(STRINGS)} languages, "
           f"typing / Backspace / Enter / Esc behave")
 
@@ -117,6 +123,13 @@ def _check_handler(failures: list) -> None:
             failures.append(f"the config after the rename is {st.cfg}")
         if not states or states[-1].get("profile") != "Night":
             failures.append(f"the menu was not told the new name: {states[-1:]}")
+        # A change still queued (NR off) names the old preset: it follows.
+        st = state()
+        st.pending_apply = (0.6, "Preset 1", {"intensity": 0.9}, True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            commands.apply_menu_action(st, ("rename_preset", "Preset 1", "Night"))
+        if st.pending_apply[1] != "Night" or st.pending_apply[2] != {"intensity": 0.9}:
+            failures.append(f"the queued change still names the old preset: {st.pending_apply}")
         for taken in ("Natural", "Preset 2"):
             st = state()
             alerts.clear()

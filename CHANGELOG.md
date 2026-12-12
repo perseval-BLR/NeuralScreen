@@ -33,6 +33,7 @@ Scope and honesty notes:
 ## Unreleased
 
 
+
 * **The FPS counter shows on the first start after an update (#204).** Whether
   the card runs NR was read from one line of the worker's log, looked for only
   among its last 80 lines. A first start after an update logs much more before
@@ -47,6 +48,12 @@ Scope and honesty notes:
   icon in the tray, and it could fire while a worker was legitimately starting
   (NGX warm-up takes tens of seconds). It now gives the frames back and
   removes the icon first, and waits for a starting worker.
+* **Renaming a preset: two loose ends.** A slider change still waiting (for
+  example while NR is off) kept the old name and, applied later, made a preset
+  that no longer existed the active one - the next start fell back to Natural.
+  It now follows the rename. And a rename field left open when the menu was
+  closed from the tray or the taskbar kept taking the keyboard on the next
+  open; closing the menu now ends it.
 
 ## v2.7.0 - 2026-12-03 - A program that cannot hang over your screen, the card telling you when it cannot keep up, no work on repeated pictures, preset names
 

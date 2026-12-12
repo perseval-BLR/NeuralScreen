@@ -1457,6 +1457,12 @@ def apply_menu_action(st, action: tuple) -> None:
         st.cfg["presets"] = st.presets
         if st.cfg.get("profile") == old:
             st.cfg["profile"] = new
+        # A change waiting in the debounce slot (or for NR to come back on)
+        # still names the old preset: applied later it would make a profile
+        # that no longer exists the active one.
+        pending = getattr(st, "pending_apply", None)
+        if pending is not None and pending[1] == old:
+            st.pending_apply = (pending[0], new) + tuple(pending[2:])
         if not settings_io.save_menu_layout(st):
             st.presets = {(old if k == new else k): v for k, v in st.presets.items()}
             st.cfg["presets"] = st.presets

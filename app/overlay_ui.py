@@ -758,6 +758,11 @@ class OverlayMenu:
         self._move_from = None
         self._resize_from = None
         self._resize_h_from = None
+        # A rename field left open (#202) goes with the menu: closed from the
+        # tray or the taskbar it kept the keyboard on the next open while the
+        # hotkeys were live again. The caller's close path resumes them.
+        self.renaming = None
+        self.rename_text = ""
         self._capture_mouse(False)
 
     @property
