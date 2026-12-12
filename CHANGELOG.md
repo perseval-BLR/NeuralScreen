@@ -30,7 +30,7 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased
+## v2.7.1 - 2026-12-12 - The FPS counter on the first start, a tidier emergency quit, and fixes from a code audit
 
 
 
