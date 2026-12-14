@@ -549,6 +549,10 @@ class _Pipeline:
         "frame_index",
         "gpu_ok",
         "gpu_alerted",
+        # Where refresh_gpu_ok last stopped reading the worker log (#204).
+        "gpu_scan_mark",
+        # Said once when the pointer could not be drawn into a CPU recording.
+        "pointer_bake_failed",
         "gpu_switch_pending",
         "fg_alerted",
         "gray_active",

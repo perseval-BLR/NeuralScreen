@@ -30,6 +30,15 @@ Scope and honesty notes:
 
 ---
 
+## Unreleased
+
+* **2.7.1 starts again (#205, #206).** The FPS-counter fix of 2.7.1 stored a
+  new field on the program's state object, which only accepts the fields it
+  declares; the field was not declared, and the program failed on its first
+  frame on every machine. Declared now, together with one more that would
+  have failed the same way when the pointer could not be drawn into a CPU
+  recording, and a check that every stored field is declared.
+
 ## v2.7.1 - 2026-12-12 - The FPS counter on the first start, a tidier emergency quit, and fixes from a code audit
 
 
