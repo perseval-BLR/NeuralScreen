@@ -30,7 +30,7 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased
+## v2.7.2 - 2026-12-14 - 2.7.1 starts again
 
 * **2.7.1 starts again (#205, #206).** The FPS-counter fix of 2.7.1 stored a
   new field on the program's state object, which only accepts the fields it
