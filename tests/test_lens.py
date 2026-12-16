@@ -260,8 +260,10 @@ def _pipe_run(failures: list) -> None:
             failures.append("the lens pipeline did not build: " + line.strip())
     # The runtime's version and the model preset it was asked for, once per
     # load (v2.6.0): a log without them cannot be compared with another.
+    # Any of the runtime lines: with a runtime in native\libraries\ the
+    # "loaded from" line comes first, the version line after it.
     runtime = [ln for ln in text.splitlines() if "[pure] NR runtime" in ln]
-    if not runtime or "preset hint" not in runtime[0]:
+    if not any("preset hint" in ln for ln in runtime):
         failures.append(f"the worker did not log its NR runtime and preset: {runtime}")
     else:
         print("    " + runtime[0].strip())
