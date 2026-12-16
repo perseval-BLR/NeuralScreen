@@ -135,35 +135,11 @@ Spout2, the recording indicator, an on-screen frame counter, tray options, key
 assignments, keyboard navigation, **Notifications**, **Process priority**,
 **Scale**, theme and **12** languages. The frame limit is under **Network**.
 
-## NR runtimes: 310.9.16 and 310.8
+## NR runtimes
 
-The archive carries two NR runtimes:
-
-- **`native/libraries/nvngx_dlssnr.dll` - NVIDIA's official 310.9.16** with the
-  new, lighter model (**NR preset** B, what **Auto** picks): less GPU load at
-  comparable quality. It is tried first.
-- **`native/nvngx_dlssnr.dll` - 310.8**, the runtime of earlier releases, for
-  RTX 20-50.
-
-> **RTX 50:** nothing to do - 310.9.16 runs. **NR preset** → A brings back the
-> previous model.
->
-> **RTX 40 and older (40, 30, 20):** 310.9.16 does not create the feature on
-> these cards (seen on RTX 30 and 40). You don't need to do anything either:
-> the first start checks it, sees it fail and runs 310.8 instead - that start
-> takes a few seconds longer, the failure is remembered, and later starts go
-> straight to 310.8. Each start then shows *"The NR runtime in
-> native\libraries\ does not run on this card - using the bundled one"*, and
-> the **NR preset** switch does nothing (310.8 has one model). To lose the
-> message and the first check, delete `native\libraries\nvngx_dlssnr.dll`;
-> an update archive brings it back, so delete it again after updating.
->
-> **Something went wrong after the update** (the start fails, no picture):
-> delete `native\libraries\nvngx_dlssnr.dll`, start again and send a
-> diagnostic bundle with the issue.
-
-Your own runtime build goes into **`native/libraries/`** under the same name
-and replaces ours; `nr_dll` / `NS_NR_DLL` remain the NR override.
+Two ship: **310.9.16** in `native/libraries/` (the lighter model, NR preset B, tried first) and **310.8** in `native/` (RTX 20-50).
+**RTX 50:** nothing to do. **RTX 40 and older:** 310.9.16 does not run there - the first start checks it and switches to 310.8 by itself, with a message at each start; to skip both, delete `native\libraries\nvngx_dlssnr.dll` (again after each update).
+Details: [`native/libraries/README.md`](native/libraries/README.md); your own runtime goes there under the same name.
 
 ## Recording and screenshots
 

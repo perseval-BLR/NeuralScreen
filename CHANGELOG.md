@@ -39,8 +39,8 @@ Scope and honesty notes:
   comparable quality; it is tried first. The bundled 310.8 stays in `native\`:
   on RTX 40 and older, where 310.9.16 does not create the feature, the
   start-up check falls back to 310.8 by itself, once - the failure is cached -
-  and says so at each start. README, "NR runtimes", says what to do on which
-  card; deleting `native\libraries\nvngx_dlssnr.dll` drops the check and the
+  and says so at each start. `native\libraries\README.md` says what to do on
+  which card; deleting `native\libraries\nvngx_dlssnr.dll` drops the check and the
   message.
 * **A preset keeps its own colour (#210).** The Colour sliders were global, and
   a preset stored only the four NR sliders and the model: the grading of one

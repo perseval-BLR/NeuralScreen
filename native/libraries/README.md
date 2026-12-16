@@ -1,10 +1,22 @@
 # Libraries (BYO - bring your own)
 
-Shipped here: `nvngx_dlssnr.dll` 310.9.16 (NVIDIA's official NR runtime with
-the lighter model B). It runs on RTX 50; on RTX 40 and older it does not
-create the feature, and the program falls back to the bundled 310.8 in
-`native/` by itself. Delete it on those cards to skip that check and its
-message at start. See README, "NR runtimes".
+Shipped here: `nvngx_dlssnr.dll` 310.9.16, NVIDIA's official NR runtime with
+the new, lighter model (NR preset B, what Auto picks): less GPU load at
+comparable quality. The worker tries it first; 310.8 in `native/` is the
+fallback.
+
+- **RTX 50:** nothing to do - 310.9.16 runs. NR preset -> A brings back the
+  previous model.
+- **RTX 40 and older (40, 30, 20):** 310.9.16 does not create the feature on
+  these cards (seen on RTX 30 and 40). Nothing to do either: the first start
+  checks it, sees it fail and runs 310.8 - that start takes a few seconds
+  longer, the failure is remembered, later starts go straight to 310.8. Each
+  start shows "The NR runtime in native\libraries\ does not run on this card -
+  using the bundled one", and the NR preset switch does nothing (310.8 has one
+  model). Delete this `nvngx_dlssnr.dll` to lose the message and the first
+  check; an update archive brings it back, so delete it again after updating.
+- **Something broke after the update** (no start, no picture): delete this
+  `nvngx_dlssnr.dll`, start again and send a diagnostic bundle with the issue.
 
 Place your own NVIDIA runtime DLLs here; they win over the bundled copies
 in the parent (`native/`) directory. Files are loaded by exact name:
@@ -27,11 +39,25 @@ downloads anything on its own; it stays fully offline.
 
 # Библиотеки (устанавливаются вручную)
 
-В комплекте здесь: `nvngx_dlssnr.dll` 310.9.16 (официальный рантайм NR от
-NVIDIA с лёгкой моделью B). Работает на RTX 50; на RTX 40 и старше не
-создаёт фичу, и программа сама переходит на встроенный 310.8 из `native/`.
-На таких картах его можно удалить - не будет проверки и сообщения при
-запуске. Подробнее - README, «Рантаймы NR».
+В комплекте здесь: `nvngx_dlssnr.dll` 310.9.16, официальный рантайм NR от
+NVIDIA с новой, более лёгкой моделью (пресет NR B, его выбирает «Авто»):
+меньше нагрузка на видеокарту при сопоставимом качестве. Воркер пробует его
+первым; 310.8 в `native/` - запасной.
+
+- **RTX 50:** ничего делать не нужно - работает 310.9.16. Пресет NR -> A
+  возвращает прежнюю модель.
+- **RTX 40 и старше (40, 30, 20):** на этих картах 310.9.16 не создаёт фичу
+  (проверено на RTX 30 и 40). Делать тоже ничего не нужно: первый запуск
+  проверит его, увидит отказ и запустит 310.8 - этот запуск дольше на
+  несколько секунд, отказ запоминается, дальше программа сразу берёт 310.8.
+  При каждом запуске будет сообщение «Рантайм NR из native\libraries\ не
+  работает на этой видеокарте - используется встроенный», а переключатель
+  пресета NR ни на что не влияет (в 310.8 одна модель). Удалите этот
+  `nvngx_dlssnr.dll`, чтобы убрать сообщение и первую проверку; архив
+  обновления вернёт его, поэтому после обновления удалите снова.
+- **После обновления что-то сломалось** (не запускается, нет картинки):
+  удалите этот `nvngx_dlssnr.dll`, запустите снова и приложите к тикету
+  диагностический пакет.
 
 Положите свои DLL рантаймы NVIDIA сюда; файлы из этой папки имеют
 приоритет над копиями в родительской (`native/`). Загрузка идёт по
