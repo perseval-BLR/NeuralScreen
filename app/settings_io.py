@@ -475,9 +475,28 @@ def load_presets(cfg: dict) -> dict:
                 ok = False
                 break
             clean[key] = v
-        if ok:
-            presets[name.strip()] = clean
+        if not ok:
+            continue
+        # The colour the preset was saved with (#210). Optional: a preset
+        # saved before it was stored has none and loads the picture as it
+        # is. A broken value is dropped on its own - not the whole preset.
+        for key in LENS_SIGNED_KEYS:
+            v = values.get(key)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                continue
+            clean[key] = round(min(1.0, max(-1.0, float(v))), 2)
+        presets[name.strip()] = clean
     return presets
+
+
+def preset_params(preset: dict) -> dict:
+    """The NR parameters of a user preset: everything but its colour."""
+    return {key: value for key, value in preset.items() if key not in LENS_SIGNED_KEYS}
+
+
+def preset_colour(preset: dict) -> dict:
+    """A user preset's colour (#210); 0 - as it is - for what it does not store."""
+    return {key: float(preset.get(key, 0.0)) for key in LENS_SIGNED_KEYS}
 
 
 def _read_config_object(path: Path, label: str) -> dict:
@@ -1116,7 +1135,7 @@ def resolve_params(cfg: dict) -> dict:
         # one keeps whatever the user chose (the override below).
         params["style"] = 1
     else:
-        params = dict(load_presets(cfg).get(cfg["profile"], PROFILES["Natural"]))
+        params = preset_params(load_presets(cfg).get(cfg["profile"], PROFILES["Natural"]))
         # A user preset DOES carry the model it was saved with - that is
         # what "save preset" promises.
     # The live style overrides either source: it is the value the user

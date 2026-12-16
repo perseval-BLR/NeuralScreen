@@ -32,6 +32,7 @@ Scope and honesty notes:
 
 ## Unreleased
 
+
 * **The faster NR runtime 310.9.16 ships in the archive (#207, #208, #209).**
   `native\libraries\nvngx_dlssnr.dll` is now NVIDIA's signed 310.9.16 with
   the new, lighter model (NR preset B, what Auto picks) - less GPU load at
@@ -41,6 +42,12 @@ Scope and honesty notes:
   and says so at each start. README, "NR runtimes", says what to do on which
   card; deleting `native\libraries\nvngx_dlssnr.dll` drops the check and the
   message.
+* **A preset keeps its own colour (#210).** The Colour sliders were global, and
+  a preset stored only the four NR sliders and the model: the grading of one
+  preset stayed on every preset picked after it. "Save preset" now stores the
+  colour too, and picking a user preset sets it; a preset saved by an earlier
+  build has none stored and loads the picture as it is. The built-in profiles
+  leave the colour alone, as they leave the model.
 
 ## v2.7.2 - 2026-12-14 - 2.7.1 starts again
 

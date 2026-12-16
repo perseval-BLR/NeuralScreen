@@ -1422,9 +1422,16 @@ def apply_menu_action(st, action: tuple) -> None:
             pipeline.request_apply(st, scale, action[1], new_params)
         elif action[1] in st.presets:
             # A user preset DOES carry its own model - that is what saving
-            # it promised.
+            # it promised - and its own colour (#210): the colour is global
+            # config, so without this a preset's grading stayed on every
+            # preset picked after it.
+            preset = st.presets[action[1]]
             pipeline.request_apply(st, scale, action[1],
-                                   dict(st.presets[action[1]]))
+                                   settings_io.preset_params(preset))
+            colour = settings_io.preset_colour(preset)
+            st.cfg.update(colour)
+            st.display.menu.set_state(dict(colour))
+            send_lens_state(st)
         else:
             print(f"[main] unknown profile {action[1]!r} - ignored",
                   file=sys.stderr)
@@ -1784,6 +1791,9 @@ def apply_menu_action(st, action: tuple) -> None:
             # What the sliders show: a change still waiting in the debounce
             # slot is part of it.
             st.presets[name] = settings_io.queued_apply(st)[2]
+            # The colour shown now is part of the look (#210).
+            st.presets[name].update(
+                {key: float(st.cfg.get(key, 0.0)) for key in settings_io.LENS_SIGNED_KEYS})
             st.cfg["presets"] = st.presets
             if not settings_io.save_menu_layout(st):
                 # The preset lives in memory but not on disk - the

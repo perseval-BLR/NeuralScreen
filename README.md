@@ -99,8 +99,8 @@ into a bar at the top that stays over a game. The dot is green while NR runs.
 - **Source** — the whole screen or one window, and which window.
 - **Profile** — how strong the effect is, from *Faithful* to *Extreme*;
   *Natural* by default. The four sliders underneath are the same thing in
-  detail. **Save preset** stores the current values under a name and puts it
-  in the Profile list, **Delete preset** removes it, **Rename preset** under
+  detail. **Save preset** stores the current values - the Colour block
+  included - under a name and puts it in the Profile list, **Delete preset** removes it, **Rename preset** under
   them renames the active one (Enter keeps, Esc cancels, a taken name is
   refused). Dark scenes are brightened automatically so shadows keep their
   detail. A profile moves the sliders only — the model below stays put.
