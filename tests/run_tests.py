@@ -30,6 +30,14 @@ from pathlib import Path
 # their output decodes here, and our own stdout replaces anything the console
 # codepage cannot represent instead of dying on it.
 CHILD_ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+# The GPU tests measure the NR model they were calibrated on - 310.8, also
+# 310.9.16's preset A. 310.9.16 ships in native\libraries\ and its default
+# model B is lighter, edits less and does not use the motion vectors, so the
+# model tests (motion convention, stabilizer, shimmer, duplicate hold) read it
+# as broken. They run on the bundled 310.8; the runtime users get is covered
+# without the pin by UNPINNED. A caller's own NS_NR_NO_BYO is left as it is.
+CHILD_ENV.setdefault("NS_NR_NO_BYO", "1")
+UNPINNED = ("smoke", "test_nr_runtime_new.py")
 try:
     sys.stdout.reconfigure(errors="replace")
 except Exception:
@@ -170,6 +178,7 @@ ABOUT = {
     "test_rebuild_warmup.py": "a rebuild warms up briefly; only a cold launch pays 120 frames",
     "test_param_apply.py": "a parameter change applies without rebuilding the feature",
     "test_param_effect.py": "every menu parameter changes the picture; the dead ones are named",
+    "test_nr_runtime_new.py": "the bundled NR 310.9.16 loads and edits the picture where the card runs it (unpinned)",
     "test_direct_reconstruction.py": "the two Boost composites are a live switch, and they differ",
     "test_motion_trust.py": "vectors where nothing moved are dropped before NGX sees them",
     "test_live_resize.py": "a window resize reconfigures the worker instead of replacing it",
@@ -721,6 +730,7 @@ TEST_GROUPS = {
         "test_out_shm.py",
         "test_param_apply.py",
         "test_param_effect.py",
+        "test_nr_runtime_new.py",
         "test_pixels_after_resize.py",
         "test_dda_reopen_pixels.py",
         "test_gpu_wait_capture.py",
@@ -912,8 +922,11 @@ def run(label: str, args: list, note: str = "",
         # the smoke/GUI cycle.
         args = [a if a.startswith("tests/") or a.startswith("-")
                 else f"tests/{a}" for a in args]
+        env = CHILD_ENV
+        if label in UNPINNED and "NS_NR_NO_BYO" not in os.environ:
+            env = {k: v for k, v in CHILD_ENV.items() if k != "NS_NR_NO_BYO"}
         r = subprocess.run([str(PY)] + args, cwd=ROOT, timeout=TIMEOUT,
-                           capture_output=True, text=True, env=CHILD_ENV,
+                           capture_output=True, text=True, env=env,
                            encoding="utf-8", errors="replace")
         took = time.monotonic() - started
         status = classify_result(r.returncode, r.stdout or "", r.stderr or "")
