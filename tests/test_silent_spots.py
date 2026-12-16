@@ -101,9 +101,11 @@ def main() -> int:
     settings_io.refresh_gpu_ok(st)  # the verdict is decided - no second alert
     if len(st.display.alerts) != 1:
         failures.append(f"the alert repeated: {st.display.alerts}")
-    # A fresh worker clears the verdict AND lets the alert speak again.
-    st.gpu_ok = None
-    st.gpu_alerted = False
+    # A fresh worker clears the verdict AND lets the alert speak again -
+    # through the reset the restart paths use, which also forgets how far
+    # the log was read (#204).
+    import channels
+    channels.forget_verdict(st)
     settings_io.refresh_gpu_ok(st)
     if len(st.display.alerts) != 2:
         failures.append("after a worker reset the alert must speak again")
