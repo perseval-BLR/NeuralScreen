@@ -1422,8 +1422,8 @@ def refresh_gpu_ok(st) -> None:
     # stderr), and SAFE PASSTHROUGH is the same verdict - the worker stays
     # alive and shows the raw frame, so: no feature, no NR.
     # Every line since the last call, not the last 80 (#204): a first start
-    # after an update logs a great deal between "feature 18 ready" and the
-    # loop's first call (the first compatibility pass, NGX and DLSS-G
+    # after an update logs a great deal between the worker's ready line and
+    # the loop's first call (the first compatibility pass, NGX and DLSS-G
     # creation), the line fell out of the window, the verdict stayed "not
     # said" for the whole worker - and with it the FPS counter and the green
     # dot. The newest line seen is remembered by identity (each line is its
