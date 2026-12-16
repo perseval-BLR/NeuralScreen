@@ -244,7 +244,8 @@ class RuntimeAdapterTests(unittest.TestCase):
                     continue
                 if ("start_worker(" not in line and "restart_worker(" not in line):
                     continue
-                if line.lstrip().startswith(("def start_worker", "def restart_worker")):
+                if line.lstrip().startswith(("def start_worker", "def _start_worker",
+                                             "def restart_worker")):
                     continue
                 # restart_worker's own tail calls start_worker after its
                 # caller's guard and is not a production call site itself.
@@ -261,6 +262,10 @@ class RuntimeAdapterTests(unittest.TestCase):
                         enclosing = stripped
                         break
                 if name == "pipeline.py" and enclosing.startswith("def restart_worker"):
+                    continue
+                # start_worker is _start_worker inside long_wait (2.7.1): a
+                # wrapper, not a call site - its callers are checked here.
+                if name == "pipeline.py" and enclosing.startswith("def start_worker"):
                     continue
                 window = "\n".join(source[max(0, index - 14):index])
                 self.assertRegex(
