@@ -30,6 +30,18 @@ Scope and honesty notes:
 
 ---
 
+## Unreleased
+
+* **The faster NR runtime 310.9.16 ships in the archive (#207, #208, #209).**
+  `native\libraries\nvngx_dlssnr.dll` is now NVIDIA's signed 310.9.16 with
+  the new, lighter model (NR preset B, what Auto picks) - less GPU load at
+  comparable quality; it is tried first. The bundled 310.8 stays in `native\`:
+  on RTX 40 and older, where 310.9.16 does not create the feature, the
+  start-up check falls back to 310.8 by itself, once - the failure is cached -
+  and says so at each start. README, "NR runtimes", says what to do on which
+  card; deleting `native\libraries\nvngx_dlssnr.dll` drops the check and the
+  message.
+
 ## v2.7.2 - 2026-12-14 - 2.7.1 starts again
 
 * **2.7.1 starts again (#205, #206).** The FPS-counter fix of 2.7.1 stored a

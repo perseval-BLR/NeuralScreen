@@ -1,5 +1,11 @@
 # Libraries (BYO - bring your own)
 
+Shipped here: `nvngx_dlssnr.dll` 310.9.16 (NVIDIA's official NR runtime with
+the lighter model B). It runs on RTX 50; on RTX 40 and older it does not
+create the feature, and the program falls back to the bundled 310.8 in
+`native/` by itself. Delete it on those cards to skip that check and its
+message at start. See README, "NR runtimes".
+
 Place your own NVIDIA runtime DLLs here; they win over the bundled copies
 in the parent (`native/`) directory. Files are loaded by exact name:
 
@@ -20,6 +26,12 @@ downloads anything on its own; it stays fully offline.
 ---
 
 # Библиотеки (устанавливаются вручную)
+
+В комплекте здесь: `nvngx_dlssnr.dll` 310.9.16 (официальный рантайм NR от
+NVIDIA с лёгкой моделью B). Работает на RTX 50; на RTX 40 и старше не
+создаёт фичу, и программа сама переходит на встроенный 310.8 из `native/`.
+На таких картах его можно удалить - не будет проверки и сообщения при
+запуске. Подробнее - README, «Рантаймы NR».
 
 Положите свои DLL рантаймы NVIDIA сюда; файлы из этой папки имеют
 приоритет над копиями в родительской (`native/`). Загрузка идёт по

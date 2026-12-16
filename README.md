@@ -135,12 +135,35 @@ Spout2, the recording indicator, an on-screen frame counter, tray options, key
 assignments, keyboard navigation, **Notifications**, **Process priority**,
 **Scale**, theme and **12** languages. The frame limit is under **Network**.
 
-## Swapping a runtime
+## NR runtimes: 310.9.16 and 310.8
 
-Everything ships in the archive. Your own runtime build (a newer DLSS-G,
-say) goes into **`native/libraries/`** and wins over the bundled copy;
-`nr_dll` / `NS_NR_DLL` remain the NR override. NVIDIA's official NR 310.9.16
-refuses the feature on RTX 30/40: the program says so and runs the bundled one.
+The archive carries two NR runtimes:
+
+- **`native/libraries/nvngx_dlssnr.dll` - NVIDIA's official 310.9.16** with the
+  new, lighter model (**NR preset** B, what **Auto** picks): less GPU load at
+  comparable quality. It is tried first.
+- **`native/nvngx_dlssnr.dll` - 310.8**, the runtime of earlier releases, for
+  RTX 20-50.
+
+> **RTX 50:** nothing to do - 310.9.16 runs. **NR preset** → A brings back the
+> previous model.
+>
+> **RTX 40 and older (40, 30, 20):** 310.9.16 does not create the feature on
+> these cards (seen on RTX 30 and 40). You don't need to do anything either:
+> the first start checks it, sees it fail and runs 310.8 instead - that start
+> takes a few seconds longer, the failure is remembered, and later starts go
+> straight to 310.8. Each start then shows *"The NR runtime in
+> native\libraries\ does not run on this card - using the bundled one"*, and
+> the **NR preset** switch does nothing (310.8 has one model). To lose the
+> message and the first check, delete `native\libraries\nvngx_dlssnr.dll`;
+> an update archive brings it back, so delete it again after updating.
+>
+> **Something went wrong after the update** (the start fails, no picture):
+> delete `native\libraries\nvngx_dlssnr.dll`, start again and send a
+> diagnostic bundle with the issue.
+
+Your own runtime build goes into **`native/libraries/`** under the same name
+and replaces ours; `nr_dll` / `NS_NR_DLL` remain the NR override.
 
 ## Recording and screenshots
 
@@ -196,5 +219,5 @@ settings — it is experimental; see [HDR setup](https://github.com/perseval-BLR
 ## License
 
 The code here is source-available under the PolyForm Strict License 1.0.0: noncommercial use is free; distributing, modifying or copying it needs the licensor's permission - see [LICENSE](LICENSE). NVIDIA's runtimes
-ship unmodified and remain NVIDIA's property: `nvngx_dlssnr.dll` is the leaked 310.8.0 build (sm_75/86/89/120 kernels, RTX 20-50), `nvngx_dlssg.dll` is the
-public 310.9.16.0 redistributable — both as received, no guarantees, research-only. Interface faces: IBM Plex (OFL-1.1, `fonts/OFL.txt`).
+ship unmodified and remain NVIDIA's property: `native/nvngx_dlssnr.dll` is the leaked 310.8.0 build (sm_75/86/89/120 kernels, RTX 20-50), `native/libraries/nvngx_dlssnr.dll` is NVIDIA's
+signed 310.9.16.0 NR runtime, `nvngx_dlssg.dll` is the public 310.9.16.0 redistributable — all as received, no guarantees, research-only. Interface faces: IBM Plex (OFL-1.1, `fonts/OFL.txt`).

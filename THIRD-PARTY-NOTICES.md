@@ -8,6 +8,9 @@ the components remain controlling.
 
 The package currently contains two different classes of NVIDIA software:
 
+- `native/libraries/nvngx_dlssnr.dll` 310.9.16.0 is an NVIDIA-signed DLSS-NR
+  runtime, the same file NVIDIA ships with RTX Remix, included unmodified. It
+  remains subject to NVIDIA's applicable terms.
 - `nvngx_dlssg.dll` 310.9.16.0 is an NVIDIA-signed public DLSS-G
   redistributable and remains subject to NVIDIA's applicable terms.
 - `nvngx_dlssnr.dll` 310.8.0 is a leaked, non-public DLSS-NR build. The project
