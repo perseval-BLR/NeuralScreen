@@ -955,13 +955,10 @@ def bring_up(st) -> None:
     # The numpad sends different key codes with Num Lock off, so those
     # bindings do not misbehave - they are simply absent. Say so, or it
     # looks like the program ignores the keyboard.
-    if getattr(st, "byo_fallback", False):
-        # #175: the runtime in native\libraries\ did not run on this card,
-        # so the bundled one runs - say so, or the user believes theirs does.
-        st.display.alert(UI_STRINGS[st.lang].get(
-            "byo_fallback",
-            "The NR runtime in native\\libraries\\ does not run on this card - "
-            "using the bundled one"), duration=8.0)
+    # #175: the runtime in native\libraries\ did not run on this card, so the
+    # bundled one runs - said once per runtime and card, not at every start.
+    import compatibility_runtime
+    compatibility_runtime.announce_byo_fallback(st)
     # #185: a runtime put one folder off, or under another name, ran the
     # bundled one without a word - the worker only looks at one exact path.
     try:

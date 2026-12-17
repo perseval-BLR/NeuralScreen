@@ -458,6 +458,44 @@ def _can_fall_back_from_byo() -> bool:
             and (NATIVE_DIR / "nvngx_dlssnr.dll").is_file())
 
 
+#: The compatibility key of the last runtime in native\\libraries\\ whose
+#: fallback the user was told about. Next to the verdict cache, per machine.
+BYO_TOLD_PATH = BASE_DIR / "compatibility-byo-told.txt"
+
+
+def announce_byo_fallback(st, marker: Path | None = None) -> None:
+    """Say that the runtime in native\\libraries\\ does not run here - once.
+
+    Since v2.7.3 that runtime is the bundled 310.9.16, which RTX 40 and older
+    cards refuse: the alert came at every start, for a file the user did not
+    put there. It is said once per compatibility key - the runtime, the
+    worker, the app version, the driver and the card - so an update, a new
+    driver or another card says it again. No key (the preflight could not
+    build one): said, as before.
+    """
+    if not getattr(st, "byo_fallback", False):
+        return
+    key = getattr(st, "byo_fallback_key", None)
+    marker = BYO_TOLD_PATH if marker is None else marker
+    if key:
+        try:
+            if marker.read_text(encoding="utf-8").strip() == key:
+                print("[compat] the fallback to the bundled runtime was already "
+                      "announced for this runtime and card")
+                return
+        except OSError:
+            pass
+        try:
+            marker.write_text(key, encoding="utf-8")
+        except OSError as exc:
+            print(f"[compat] could not remember the fallback announcement: {exc}")
+    from i18n import STRINGS
+    st.display.alert(STRINGS.get(st.lang, STRINGS["en"]).get(
+        "byo_fallback",
+        "The NR runtime in native\\libraries\\ does not run on this card - "
+        "using the bundled one"), duration=8.0)
+
+
 def startup_gate(st) -> bool:
     """Block capture startup until PASS; Retry reruns without app restart.
 
@@ -484,6 +522,10 @@ def startup_gate(st) -> bool:
                   "trying the bundled runtime")
             os.environ["NS_NR_NO_BYO"] = "1"
             st.byo_fallback = True
+            # The key the failed check ran under: the announcement is made
+            # once per key (announce_byo_fallback).
+            failed_key = getattr(st, "compatibility_key", None)
+            st.byo_fallback_key = getattr(failed_key, "digest", None) if result is not None else None
             force = False
             continue
 

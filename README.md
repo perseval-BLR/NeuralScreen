@@ -140,7 +140,7 @@ assignments, keyboard navigation, **Notifications**, **Process priority**,
 ## NR runtimes
 
 Two ship: **310.9.16** in `native/libraries/` (the lighter model, NR preset B, tried first) and **310.8** in `native/` (RTX 20-50).
-**RTX 50:** nothing to do. **RTX 40 and older:** 310.9.16 does not run there - the first start checks it and switches to 310.8 by itself, with a message at each start; to skip both, delete `native\libraries\nvngx_dlssnr.dll` (again after each update).
+**RTX 50:** nothing to do. **RTX 40 and older:** 310.9.16 does not run there - the first start checks it and switches to 310.8 by itself and says so once (again after an update); to skip both, delete `native\libraries\nvngx_dlssnr.dll` (again after each update).
 Details: [`native/libraries/README.md`](native/libraries/README.md); your own runtime goes there under the same name.
 
 ## Recording and screenshots

@@ -10,11 +10,11 @@ fallback.
 - **RTX 40 and older (40, 30, 20):** 310.9.16 does not create the feature on
   these cards (seen on RTX 30 and 40). Nothing to do either: the first start
   checks it, sees it fail and runs 310.8 - that start takes a few seconds
-  longer, the failure is remembered, later starts go straight to 310.8. Each
-  start shows "The NR runtime in native\libraries\ does not run on this card -
-  using the bundled one", and the NR preset switch does nothing (310.8 has one
-  model). Delete this `nvngx_dlssnr.dll` to lose the message and the first
-  check; an update archive brings it back, so delete it again after updating.
+  longer, the failure is remembered, later starts go straight to 310.8. That
+  first start says "The NR runtime in native\libraries\ does not run on this
+  card - using the bundled one" (once; again after an update, a new driver or
+  another card), and the NR preset switch does nothing (310.8 has one model).
+  Delete this `nvngx_dlssnr.dll` to skip the first check; an update archive brings it back, so delete it again after updating.
 - **Something broke after the update** (no start, no picture): delete this
   `nvngx_dlssnr.dll`, start again and send a diagnostic bundle with the issue.
 
@@ -50,10 +50,11 @@ NVIDIA с новой, более лёгкой моделью (пресет NR B,
   (проверено на RTX 30 и 40). Делать тоже ничего не нужно: первый запуск
   проверит его, увидит отказ и запустит 310.8 - этот запуск дольше на
   несколько секунд, отказ запоминается, дальше программа сразу берёт 310.8.
-  При каждом запуске будет сообщение «Рантайм NR из native\libraries\ не
-  работает на этой видеокарте - используется встроенный», а переключатель
-  пресета NR ни на что не влияет (в 310.8 одна модель). Удалите этот
-  `nvngx_dlssnr.dll`, чтобы убрать сообщение и первую проверку; архив
+  Этот первый запуск сообщит «Рантайм NR из native\libraries\ не работает
+  на этой видеокарте - используется встроенный» (один раз; снова - после
+  обновления, смены драйвера или карты), а переключатель пресета NR ни на что
+  не влияет (в 310.8 одна модель). Удалите этот `nvngx_dlssnr.dll`, чтобы
+  обойтись без первой проверки; архив
   обновления вернёт его, поэтому после обновления удалите снова.
 - **После обновления что-то сломалось** (не запускается, нет картинки):
   удалите этот `nvngx_dlssnr.dll`, запустите снова и приложите к тикету

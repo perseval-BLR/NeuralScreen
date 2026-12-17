@@ -34,6 +34,7 @@ native/dlss5-feed-host*.log
 
 # Per-machine compatibility verdict and user-created support bundles
 compatibility-cache.json
+compatibility-byo-told.txt
 support-bundles/
 
 # Per-user settings. The tracked product defaults live in config.default.json.

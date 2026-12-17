@@ -631,6 +631,9 @@ class _Pipeline:
         #: The runtime in native\libraries\ failed the start-up check and the
         #: bundled one runs instead (#175).
         "byo_fallback",
+        #: The compatibility key of that failed check: the announcement is
+        #: made once per key (compatibility_runtime.announce_byo_fallback).
+        "byo_fallback_key",
         #: Windows made borderless by us (#176): hwnd -> what was taken.
         "borderless_saved",
         #: FG matched to the display: the step chooser, the refresh rate and
