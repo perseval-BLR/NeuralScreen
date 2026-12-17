@@ -30,7 +30,7 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased
+## v2.7.3 - 2026-12-17 - The faster NR runtime 310.9.16, presets keep their colour
 
 
 * **The faster NR runtime 310.9.16 ships in the archive (#207, #208, #209).**
