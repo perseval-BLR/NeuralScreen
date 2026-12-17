@@ -6,7 +6,10 @@ comparable quality. The worker tries it first; 310.8 in `native/` is the
 fallback.
 
 - **RTX 50:** nothing to do - 310.9.16 runs. NR preset -> A brings back the
-  previous model.
+  previous model. B leaves room for sharpness: on a monitor up to 1440p, B at
+  the top processing resolution (Num6) costs what 310.8 did at the default
+  (RTX 5080, 2560x1440: 3.1 ms against 3.3 ms). 4K already runs at the
+  2560x1440 cap.
 - **RTX 40 and older (40, 30, 20):** 310.9.16 does not create the feature on
   these cards (seen on RTX 30 and 40). Nothing to do either: the first start
   checks it, sees it fail and runs 310.8 - that start takes a few seconds
@@ -45,7 +48,10 @@ NVIDIA с новой, более лёгкой моделью (пресет NR B,
 первым; 310.8 в `native/` - запасной.
 
 - **RTX 50:** ничего делать не нужно - работает 310.9.16. Пресет NR -> A
-  возвращает прежнюю модель.
+  возвращает прежнюю модель. B оставляет запас на чёткость: на мониторе до
+  1440p модель B на максимальном разрешении обработки (Num6) стоит столько
+  же, сколько 310.8 по умолчанию (RTX 5080, 2560x1440: 3.1 мс против 3.3 мс).
+  4K и так работает на потолке 2560x1440.
 - **RTX 40 и старше (40, 30, 20):** на этих картах 310.9.16 не создаёт фичу
   (проверено на RTX 30 и 40). Делать тоже ничего не нужно: первый запуск
   проверит его, увидит отказ и запустит 310.8 - этот запуск дольше на

@@ -32,12 +32,19 @@ Scope and honesty notes:
 
 ## Unreleased
 
+
 * **"The NR runtime does not run on this card" is said once.** Since 2.7.3 the
   runtime in `native\libraries\` is the bundled 310.9.16, which RTX 40 and
   older cards refuse; the fall back to 310.8 was announced at every start.
   It is now said once per runtime, app version, driver and card - an update,
   a new driver or another card says it again. The log keeps the fallback line
   at every start.
+* **Docs: what model B leaves room for.** Measured on an RTX 5080: B costs
+  about 0.57x of 310.8 at every resolution (2496x1404: 3.1 against 5.4 ms).
+  On a monitor up to 1440p, B at the top processing resolution costs what
+  310.8 did at the default (2560x1440: 3.1 against 3.3 ms) - README and
+  `native\libraries\README.md` say so; the default stays, the speed is what
+  #207-#209 asked for. 4K already runs at the 2560x1440 cap.
 
 ## v2.7.3 - 2026-12-17 - The faster NR runtime 310.9.16, presets keep their colour
 
