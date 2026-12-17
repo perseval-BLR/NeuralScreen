@@ -1,7 +1,7 @@
 {
-  "expected_tag": "v2.7.2",
+  "expected_tag": "v2.7.3",
   "package": {
-    "file_count": 1341,
+    "file_count": 1342,
     "files": [
       {
         "git_blob": "63d714b69348641c53355982881e9f4632a7473c",
@@ -18,11 +18,11 @@
         "size": 2016
       },
       {
-        "git_blob": "b0e7e574c6085bd3bbd8033bc2353d829e6488de",
+        "git_blob": "5a4930164013368a03a2a1d49ccbb667b147dd12",
         "origin": "git",
         "path": "CHANGELOG.md",
-        "sha256": "8565d08a674efb50617408d9621dd70253db833519d66734009a1bdef6e6830f",
-        "size": 134525
+        "sha256": "c97f0bfa028b9f75fea0f055d50c4686f3ecfee2b169f4264b42e0dfa432a0e4",
+        "size": 135681
       },
       {
         "git_blob": "17c7b971a45ca3eaa419765eba76d7d9f287b83c",
@@ -49,7 +49,7 @@
       {
         "origin": "generated",
         "path": "NeuralScreen.exe",
-        "sha256": "c1a5ffdaa771a9b444fde3faefeeb474016676b82caf988ca77716b3941dc943",
+        "sha256": "51906dfd7bf61c63a948e08eef1536a69ac83199eaa910a61eeaa0db1ccab974",
         "size": 167424
       },
       {
@@ -60,18 +60,18 @@
         "size": 2614
       },
       {
-        "git_blob": "fdfd06d34622791a00548fc51129312cca2514ed",
+        "git_blob": "c9419b44326d990ed5660df31516bf7d1d66dae5",
         "origin": "git",
         "path": "README.md",
-        "sha256": "00b7a625e08bc5902d4daa198f887a1f2065cf23eed0a94497e6737f85389913",
-        "size": 12009
+        "sha256": "5b383b9d8f126f78146bb5735320967ea1cee880917a4fe7733f7927a30be057",
+        "size": 12317
       },
       {
-        "git_blob": "d44457e1bad7db59771e27276f2387445fc0d916",
+        "git_blob": "037c3c856e569a75ce20e4e4152cd2ad9be752d4",
         "origin": "git",
         "path": "README.ru.md",
-        "sha256": "905784e14a29ae214cb96e86cd0196b763d6040c75ff4abc6e4985ffa2b5f04f",
-        "size": 19380
+        "sha256": "905c6a61b58e41443d12eb3d4f56ec1f24b84ba06d7bb212b397fdcdb8ae0d0a",
+        "size": 19805
       },
       {
         "git_blob": "d9cca34057a113a3dcfa1ebd825fe06dae44da0e",
@@ -130,11 +130,11 @@
         "size": 14760
       },
       {
-        "git_blob": "f5f5f83fc72d27068f0eeb09a72e466525eaf32a",
+        "git_blob": "aac7f74a2d2dc5951321287867cb1da402ff1fbc",
         "origin": "git",
         "path": "app/commands.py",
-        "sha256": "7c1def944ec3cd6f15d2238e202800f79eb47ee134bb567896515f201bf6d306",
-        "size": 109319
+        "sha256": "ee7246abd6ae2eaffaec6cd1cf77c8428b2d637d16b3cd2d970321d975197228",
+        "size": 109893
       },
       {
         "git_blob": "620f536ac0dea832798f7b09cd5f7c14e57a6d8c",
@@ -333,11 +333,11 @@
         "size": 8391
       },
       {
-        "git_blob": "4d3bb004de54ecdafb4415feb3fe233c9ecadacb",
+        "git_blob": "a74b17f5df2265e05db5ed82f144268069275de3",
         "origin": "git",
         "path": "app/settings_io.py",
-        "sha256": "054e8bc897689daee750b1264a4ce9ffaaab3f15940fa1d951da0b0a90a47708",
-        "size": 91967
+        "sha256": "9ed1d9c7bb0f00c6de6312563676c4484ab4ed765d1c1cee8895ecf8d38f7d3a",
+        "size": 92884
       },
       {
         "git_blob": "ac3104127b58160850ae97706cfdc70ab5e10a1d",
@@ -452,11 +452,17 @@
         "size": 215552
       },
       {
-        "git_blob": "e2a64c959547463d5653353dca4d9a91a4508143",
+        "git_blob": "14c21c5acbf9abf4216576df73de91a5836ba503",
         "origin": "git",
         "path": "native/libraries/README.md",
-        "sha256": "96b0a3893eb7785ff5f7c92bc2a3153e5f139253e6c5cbd91b774ae065e1cd38",
-        "size": 2324
+        "sha256": "30881e1af155126ea8759310bb6db94d1bcf5b2242644b825e88736d84b07a8f",
+        "size": 5360
+      },
+      {
+        "origin": "generated",
+        "path": "native/libraries/nvngx_dlssnr.dll",
+        "sha256": "2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f",
+        "size": 266424944
       },
       {
         "git_blob": "2e1774618ff1134549fca7f336d8be480fb79585",
@@ -468,13 +474,13 @@
       {
         "origin": "generated",
         "path": "native/nvngx.dll",
-        "sha256": "942b7fac154621ee139c0afce22d9087fc73ff005e37bfc2c3f6748d1125df89",
+        "sha256": "8d57c38746ea8d09967e657986847767e449a09827cd6da16e3c18aac4db90d1",
         "size": 358400
       },
       {
         "origin": "generated",
         "path": "native/nvngx.dll_ns-forwarder.dll",
-        "sha256": "5101e058fe5d46c327109c31c91f62af3f3729374711e29f05fc93b176588ae2",
+        "sha256": "8988271dcb8a48052dc38adc2544ebce5b309409491be1709c070185a2248074",
         "size": 10240
       },
       {
@@ -8116,24 +8122,24 @@
         "size": 31968
       }
     ],
-    "tree_sha256": "c5844b7b8aa44521be0d1b22e3c9f89701203dd8e899e5cfd745de12f44f9121"
+    "tree_sha256": "11daa87e869ca405b82294a2b21c7d27617b1a4ab247c4047dcd47b7905c3cc9"
   },
   "product": "NeuralScreen",
   "runtime": {
     "artifacts": [
       {
         "path": "NeuralScreen.exe",
-        "sha256": "c1a5ffdaa771a9b444fde3faefeeb474016676b82caf988ca77716b3941dc943",
+        "sha256": "51906dfd7bf61c63a948e08eef1536a69ac83199eaa910a61eeaa0db1ccab974",
         "size": 167424
       },
       {
         "path": "native/nvngx.dll",
-        "sha256": "942b7fac154621ee139c0afce22d9087fc73ff005e37bfc2c3f6748d1125df89",
+        "sha256": "8d57c38746ea8d09967e657986847767e449a09827cd6da16e3c18aac4db90d1",
         "size": 358400
       },
       {
         "path": "native/nvngx.dll_ns-forwarder.dll",
-        "sha256": "5101e058fe5d46c327109c31c91f62af3f3729374711e29f05fc93b176588ae2",
+        "sha256": "8988271dcb8a48052dc38adc2544ebce5b309409491be1709c070185a2248074",
         "size": 10240
       },
       {
@@ -8145,6 +8151,11 @@
         "path": "native/nvngx_dlssnr.dll",
         "sha256": "dcc0dc2414aedec4a8e084647070383be068554042587180c20c784d4772d36f",
         "size": 165840496
+      },
+      {
+        "path": "native/libraries/nvngx_dlssnr.dll",
+        "sha256": "2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f",
+        "size": 266424944
       },
       {
         "git_blob": "addaf3b821618fb70ce37010e694e1cca588b89e",
@@ -14546,11 +14557,11 @@
       "size": 2016
     },
     {
-      "git_blob": "b0e7e574c6085bd3bbd8033bc2353d829e6488de",
+      "git_blob": "5a4930164013368a03a2a1d49ccbb667b147dd12",
       "path": "CHANGELOG.md",
       "role": "shipped-resource",
-      "sha256": "8565d08a674efb50617408d9621dd70253db833519d66734009a1bdef6e6830f",
-      "size": 134525
+      "sha256": "c97f0bfa028b9f75fea0f055d50c4686f3ecfee2b169f4264b42e0dfa432a0e4",
+      "size": 135681
     },
     {
       "git_blob": "17c7b971a45ca3eaa419765eba76d7d9f287b83c",
@@ -14581,18 +14592,18 @@
       "size": 2614
     },
     {
-      "git_blob": "fdfd06d34622791a00548fc51129312cca2514ed",
+      "git_blob": "c9419b44326d990ed5660df31516bf7d1d66dae5",
       "path": "README.md",
       "role": "shipped-resource",
-      "sha256": "00b7a625e08bc5902d4daa198f887a1f2065cf23eed0a94497e6737f85389913",
-      "size": 12009
+      "sha256": "5b383b9d8f126f78146bb5735320967ea1cee880917a4fe7733f7927a30be057",
+      "size": 12317
     },
     {
-      "git_blob": "d44457e1bad7db59771e27276f2387445fc0d916",
+      "git_blob": "037c3c856e569a75ce20e4e4152cd2ad9be752d4",
       "path": "README.ru.md",
       "role": "shipped-resource",
-      "sha256": "905784e14a29ae214cb96e86cd0196b763d6040c75ff4abc6e4985ffa2b5f04f",
-      "size": 19380
+      "sha256": "905c6a61b58e41443d12eb3d4f56ec1f24b84ba06d7bb212b397fdcdb8ae0d0a",
+      "size": 19805
     },
     {
       "git_blob": "d9cca34057a113a3dcfa1ebd825fe06dae44da0e",
@@ -14616,11 +14627,11 @@
       "size": 108199
     },
     {
-      "git_blob": "cd5b6d105b2afbf55a72172a6d8c60e5a66a9ad2",
+      "git_blob": "3a47fa2fb833815e7201ca698e20626a55477ef3",
       "path": "THIRD-PARTY-NOTICES.md",
       "role": "shipped-resource",
-      "sha256": "fa0ba57036623cb79c1078927d115b69fd2084262cdaf1a3cb0f4145014d30de",
-      "size": 4669
+      "sha256": "3b80fa04d64aa9d9b060c82e9633adc8860b9ab019b9191b07fdbbca40771e8b",
+      "size": 4872
     },
     {
       "git_blob": "c7aa074e357cd9b89b535b701231ca1ffb6f95f9",
@@ -14658,11 +14669,11 @@
       "size": 14760
     },
     {
-      "git_blob": "f5f5f83fc72d27068f0eeb09a72e466525eaf32a",
+      "git_blob": "aac7f74a2d2dc5951321287867cb1da402ff1fbc",
       "path": "app/commands.py",
       "role": "shipped-resource",
-      "sha256": "7c1def944ec3cd6f15d2238e202800f79eb47ee134bb567896515f201bf6d306",
-      "size": 109319
+      "sha256": "ee7246abd6ae2eaffaec6cd1cf77c8428b2d637d16b3cd2d970321d975197228",
+      "size": 109893
     },
     {
       "git_blob": "620f536ac0dea832798f7b09cd5f7c14e57a6d8c",
@@ -14861,11 +14872,11 @@
       "size": 8391
     },
     {
-      "git_blob": "4d3bb004de54ecdafb4415feb3fe233c9ecadacb",
+      "git_blob": "a74b17f5df2265e05db5ed82f144268069275de3",
       "path": "app/settings_io.py",
       "role": "version-source",
-      "sha256": "054e8bc897689daee750b1264a4ce9ffaaab3f15940fa1d951da0b0a90a47708",
-      "size": 91967
+      "sha256": "9ed1d9c7bb0f00c6de6312563676c4484ab4ed765d1c1cee8895ecf8d38f7d3a",
+      "size": 92884
     },
     {
       "git_blob": "ac3104127b58160850ae97706cfdc70ab5e10a1d",
@@ -14917,11 +14928,11 @@
       "size": 7223
     },
     {
-      "git_blob": "3fc0cacbaf8bc1f904dd8af2b8de24cf4e6148de",
+      "git_blob": "06125a4a57674ce80600ce23565b4dfe398cdfc2",
       "path": "build_release_zip.py",
       "role": "version-source",
-      "sha256": "947e248f275b12ab827a7dbea12d1951df1e127a92b77b3eccc7c83827bb74d3",
-      "size": 46393
+      "sha256": "163b846b53443c58e2f65b194b14de529946d571516681ef1321b3222b427050",
+      "size": 46475
     },
     {
       "git_blob": "5e439c2be4ee6db1467c2f5d2de3458cd9e01220",
@@ -15288,10 +15299,10 @@
       "size": 5312
     },
     {
-      "git_blob": "9dbcd89f90c74fab5a4ea4b14609c575e12f5c77",
+      "git_blob": "897fcc105aac63742125713cfc99f21ba6e96e02",
       "path": "native/launcher.rc",
       "role": "native-source",
-      "sha256": "6eacb88a9079b172e2d8911e4bc4d12d04327679a07fadbbe0161199bda42f68",
+      "sha256": "8c07b95d9af083670497eb5533e49ea9b6df9487bb54079df553102377915136",
       "size": 874
     },
     {
@@ -15302,11 +15313,11 @@
       "size": 26380
     },
     {
-      "git_blob": "e2a64c959547463d5653353dca4d9a91a4508143",
+      "git_blob": "14c21c5acbf9abf4216576df73de91a5836ba503",
       "path": "native/libraries/README.md",
       "role": "shipped-resource",
-      "sha256": "96b0a3893eb7785ff5f7c92bc2a3153e5f139253e6c5cbd91b774ae065e1cd38",
-      "size": 2324
+      "sha256": "30881e1af155126ea8759310bb6db94d1bcf5b2242644b825e88736d84b07a8f",
+      "size": 5360
     },
     {
       "git_blob": "2e1774618ff1134549fca7f336d8be480fb79585",
@@ -15442,39 +15453,39 @@
       "size": 1499
     }
   ],
-  "version": "2.7.2",
+  "version": "2.7.3",
   "version_sources": [
     {
-      "git_blob": "3fc0cacbaf8bc1f904dd8af2b8de24cf4e6148de",
+      "git_blob": "06125a4a57674ce80600ce23565b4dfe398cdfc2",
       "path": "build_release_zip.py",
       "role": "version-source",
-      "sha256": "947e248f275b12ab827a7dbea12d1951df1e127a92b77b3eccc7c83827bb74d3",
-      "size": 46393,
+      "sha256": "163b846b53443c58e2f65b194b14de529946d571516681ef1321b3222b427050",
+      "size": 46475,
       "values": {
-        "VERSION": "2.7.2"
+        "VERSION": "2.7.3"
       }
     },
     {
-      "git_blob": "4d3bb004de54ecdafb4415feb3fe233c9ecadacb",
+      "git_blob": "a74b17f5df2265e05db5ed82f144268069275de3",
       "path": "app/settings_io.py",
       "role": "version-source",
-      "sha256": "054e8bc897689daee750b1264a4ce9ffaaab3f15940fa1d951da0b0a90a47708",
-      "size": 91967,
+      "sha256": "9ed1d9c7bb0f00c6de6312563676c4484ab4ed765d1c1cee8895ecf8d38f7d3a",
+      "size": 92884,
       "values": {
-        "APP_VERSION": "2.7.2"
+        "APP_VERSION": "2.7.3"
       }
     },
     {
-      "git_blob": "9dbcd89f90c74fab5a4ea4b14609c575e12f5c77",
+      "git_blob": "897fcc105aac63742125713cfc99f21ba6e96e02",
       "path": "native/launcher.rc",
       "role": "version-source",
-      "sha256": "6eacb88a9079b172e2d8911e4bc4d12d04327679a07fadbbe0161199bda42f68",
+      "sha256": "8c07b95d9af083670497eb5533e49ea9b6df9487bb54079df553102377915136",
       "size": 874,
       "values": {
-        "FILEVERSION": "2.7.2.0",
-        "FileVersion": "2.7.2.0",
-        "PRODUCTVERSION": "2.7.2.0",
-        "ProductVersion": "2.7.2"
+        "FILEVERSION": "2.7.3.0",
+        "FileVersion": "2.7.3.0",
+        "PRODUCTVERSION": "2.7.3.0",
+        "ProductVersion": "2.7.3"
       }
     }
   ]
