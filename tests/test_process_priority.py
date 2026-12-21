@@ -118,7 +118,7 @@ def _check_menu(failures: list) -> None:
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
     menu.page = "settings"
-    menu.settings_tab = "app"
+    menu.settings_tab = "advanced"
     menu.set_state({"nr": True, "gpu_ok": True, "profile": "Natural",
                     "profiles": ["Natural"], "lang": "en", "process_priority": "high"})
     menu.layout(1920, 1080)

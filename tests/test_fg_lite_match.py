@@ -160,10 +160,10 @@ def main() -> int:
     from i18n import STRINGS
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page = "main"
+    # 3.0: the FG switches are the settings window's Smoothness section.
+    menu.page, menu.settings_tab = "settings", "smooth"
     menu.set_state({"nr": True, "gpu_ok": True, "frame_generation": True, "frame_multiplier": 4,
                     "frame_multiplier_active": 2, "fg_match_display": True})
-    menu.folds = {"net"}
     menu.layout(1920, 1080)
     for key in ("fg_lite", "fg_match_display"):
         item = next((i for i in menu.items if i.kind == "toggle" and i.key == key), None)

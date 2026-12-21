@@ -83,7 +83,9 @@ def main() -> int:
 
     # 1. The window list opens from the source segment on the main page -
     #    the "Windows..." button moved there with the rest of the source.
-    menu.folds = {"source"}     # the source lives in its fold-out (v2.6.0)
+    # 3.0: the source segment is in the settings window's Source section.
+    menu.page, menu.settings_tab = "settings", "source"
+    menu.layout(3840, 2160)
     menu.draw(pygame.Surface((3840, 2160)))
     seg = next((i for i in menu.items
                 if i.kind == "segmented" and i.key == "source"), None)
@@ -162,8 +164,11 @@ def main() -> int:
         hover(menu, row)
         out = click(menu, back)
         print(f"back click -> {out}, page now {menu.page}")
-        if menu.page != "main":
-            failures.append("Back should return to the main page")
+        # 3.0: Back returns to where the list was opened from - here the
+        # settings window's Source section.
+        if menu.page != "settings":
+            failures.append("Back should return to the settings window it "
+                            "was opened from")
         if menu.hover_window is not None:
             failures.append("Back should clear the window highlight")
 

@@ -108,7 +108,7 @@ def main():
 
     pygame.init()
     try:
-        menu = build(); menu.page = "settings"; paint(menu)
+        menu = build(); menu.page, menu.settings_tab = "settings", "advanced"; paint(menu)
         item = find(menu, "choice", "motion_backend")
         assert item and item.payload == ["nvofa", "cpu"]
         assert menu._pick("motion_backend", "nvofa") == [("motion_backend", "nvofa")]

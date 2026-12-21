@@ -59,7 +59,7 @@ def main() -> int:
         menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False:
                               fonts.load(size, mono=mono))
         menu.visible = True
-        menu.page, menu.settings_tab = "settings", "app"
+        menu.page, menu.settings_tab = "settings", "advanced"
         menu.set_state(dict(STATE))
         menu.layout(1920, 1080)
         items = [(i.kind, i.key) for i in menu.items]

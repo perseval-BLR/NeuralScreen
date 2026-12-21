@@ -36,7 +36,7 @@ def main() -> int:
 
         menu = OverlayMenu(1.0, lambda size=14: pygame.font.Font(None, size))
         menu.set_state({"gpus": ["0: A", "1: B"], "gpu": "0: A"})
-        menu.page = "settings"
+        menu.page, menu.settings_tab = "settings", "source"
         menu.visible = True
         menu.layout(3840, 2160)
         surf = pygame.Surface((3840, 2160))

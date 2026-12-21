@@ -30,8 +30,23 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased
+## Unreleased (3.0.0)
 
+* **3.0: a quick panel and a settings window.** The main page had grown to
+  four tiles, a profile, five fold-outs and some fifty controls; it is now a
+  quick panel with what is reached for during a game - NR, FG and Camera
+  tiles, the profiles as one-click chips (**+** saves a preset), the
+  strength, the FG step (shown while FG is on), Screenshot / Record / Window
+  and **All settings**. Everything else lives in a settings window with a
+  side column of ten sections: Picture, Colour, Smoothness, Fine tuning,
+  Camera effects, Source, Media, Keys, General, Advanced. Nothing was
+  removed - the multi-pass NR stays, with its own set for passes 2+, under
+  Fine tuning beside Boost, which left the tiles for a switch there. File
+  conversion moved to Media; on a screen too narrow for the column the
+  sections are a drop-down. `tests/test_menu_v3.py` checks that every 2.7
+  control is reachable in the new menu.
+* **The author's links in the menu.** Settings -> General ends with YouTube,
+  GitHub and the two Boosty pages the README's badges open.
 
 * **"The NR runtime does not run on this card" is said once.** Since 2.7.3 the
   runtime in `native\libraries\` is the bundled 310.9.16, which RTX 40 and

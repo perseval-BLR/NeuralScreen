@@ -33,7 +33,7 @@ def _menu(monitors):
     import overlay_ui
     menu = overlay_ui.OverlayMenu(1.0, lambda size=14: pygame.font.Font(None, size))
     menu.set_state({"monitors": monitors, "monitor": "0", "lang": "en"})
-    menu.page = "settings"
+    menu.page, menu.settings_tab = "settings", "source"
     menu.visible = True
     menu.layout(3840, 2160)
     menu.draw(pygame.Surface((3840, 2160)))

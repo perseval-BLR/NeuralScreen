@@ -46,8 +46,12 @@ def _menu(lang: str, folds=("camera",), **state):
     import overlay_ui as ui
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page = "main"
-    menu.folds = set(folds)
+    # 3.0: no folds. An "open block" is its section of the settings window,
+    # no block open is the quick panel.
+    if folds:
+        menu.page, menu.settings_tab = "settings", folds[0]
+    else:
+        menu.page = "main"
     menu.set_state(dict({"nr": True, "gpu_ok": True, "profile": "Natural",
                          "profiles": ["Natural"], "lang": lang}, **state))
     menu.layout(1920, 1080)
@@ -245,11 +249,9 @@ def _check_colour(failures: list) -> None:
     menu = _menu("en", folds=("camera",), **colour)
     if any(_item(menu, key) is not None for key in COLOUR):
         failures.append("a colour slider is in the camera block")
-    head = _item(menu, "colour")
-    if head is None or head.kind != "fold" or head.extra.get("summary") != "Changed: 4":
-        failures.append(f"the colour block header is {head and head.extra}")
-    if _item(_menu("en", folds=()), "colour").extra.get("summary") != "As it is":
-        failures.append("an untouched colour block does not say it is as it is")
+    if any(_item(_menu("en", folds=(), **colour), key) is not None
+           for key in COLOUR):
+        failures.append("a colour slider is on the quick panel")
     menu = _menu("en", folds=("colour",), **colour)
     for key, text in (("lens_saturation", "-20%"), ("lens_exposure", "+0.50 EV"),
                       ("lens_contrast", "+30%"), ("lens_warmth", "-45%"),

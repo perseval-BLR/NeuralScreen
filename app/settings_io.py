@@ -156,6 +156,10 @@ REPO_URL = "https://github.com/perseval-BLR/DLSS5-NeuralScreen"
 
 CHANNEL_URL = "https://www.youtube.com/@perseval_BLR/videos"
 
+# The author's Boosty: the same two pages the README's badges open.
+BOOSTY_DONATE_URL = "https://boosty.to/perseval/donate"
+BOOSTY_URL = "https://boosty.to/perseval"
+
 
 PRESET_NAME_PREFIX = "Preset"
 

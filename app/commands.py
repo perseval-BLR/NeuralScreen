@@ -46,7 +46,7 @@ from paths import BASE_DIR
 from pipeline import restart_worker
 from recorder import (GpuRecorder, RecordingError, RecordingStatus,
                       VideoRecorder)
-from settings_io import (CHANNEL_URL, PROFILES, REPO_URL, THEME_NAMES,
+from settings_io import (BOOSTY_DONATE_URL, BOOSTY_URL, CHANNEL_URL, PROFILES, REPO_URL, THEME_NAMES,
                          WORK_SCALE_MIN, WORK_SCALE_STEP,
                          _autostart_enabled, _next_preset_name,
                          _set_autostart, _work_size, hotkey_labels)
@@ -1772,6 +1772,14 @@ def apply_menu_action(st, action: tuple) -> None:
             create_diagnostics(st)
         elif name == "diagnostics_open":
             open_support_folder(st)
+        elif name in ("boosty", "boosty_donate"):
+            # The author's Boosty pages (3.0), from the settings window.
+            url = BOOSTY_DONATE_URL if name == "boosty_donate" else BOOSTY_URL
+            try:
+                webbrowser.open(url)
+                st.display.alert(UI_STRINGS[st.lang]["github_opened"])
+            except Exception as exc:
+                print(f"[main] could not open {url}: {exc}", file=sys.stderr)
         elif name == "github":
             # The hotkeys, profiles and requirements are described
             # only in the README - there was no way to learn about

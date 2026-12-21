@@ -67,9 +67,9 @@ def main() -> int:
             menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False:
                                   fonts.load(size, mono=mono))
             menu.visible = True
-            menu.page = "main"
+            # 3.0: the slider lives in Settings -> Fine tuning.
+            menu.page, menu.settings_tab = "settings", "tune"
             menu.set_state(state(lang, skin))
-            menu.folds = set(settings_io.MENU_FOLDS)  # the slider lives in one
             menu.layout(1920, 1080)
             return menu
 

@@ -103,14 +103,13 @@ def main() -> int:
         if ("button", "close") not in out:
             failures.append(f"the min icon should emit (button, close), got {out}")
 
-    # 3. The footer on the main page: only Exit. The capture actions moved
-    #    into the Actions section (user rule 10.09: Select window +
-    #    Fullscreen on top, Screenshot + Record below).
+    # 3. The footer on the quick panel (3.0): the way into the settings
+    #    window, and Exit beside it. The capture actions are the strip above.
     actions = [i for i in menu.items if i.kind == "action"]
     keys = [i.key for i in actions]
     print(f"footer actions: {keys}")
-    if keys != ["exit"]:
-        failures.append(f"the footer should hold only exit, got {keys}")
+    if keys != ["all_settings", "exit"]:
+        failures.append(f"the footer should hold all_settings and exit, got {keys}")
     if "window" in keys:
         failures.append("the one-window button should be gone from the footer")
     if "collapse" in keys:
@@ -119,14 +118,15 @@ def main() -> int:
     # 4. Leaving window mode is the left cell of the source segment now -
     #    the Actions button moved there with the rest of the source.
     menu.state["window_mode"] = True
-    menu.folds = {"source"}     # the source lives in its fold-out (v2.6.0)
+    # The source lives in the settings window's Source section (3.0).
+    menu.page, menu.settings_tab = "settings", "source"
     menu.layout(3840, 2160)
     menu.draw(pygame.Surface((3840, 2160)))
     seg = next((i for i in menu.items
                 if i.kind == "segmented" and i.key == "source"), None)
     cells = (seg.extra.get("cells") or []) if seg else []
     if not cells:
-        failures.append("no source segment on the main page")
+        failures.append("no source segment in Settings -> Source")
     else:
         out = menu.handle_event(pygame.event.Event(
             pygame.MOUSEBUTTONDOWN, {"pos": cells[0].center, "button": 1}))
@@ -137,11 +137,12 @@ def main() -> int:
             failures.append(f"the whole-screen cell should emit "
                             f"(button, window_mode), got {out}")
     menu.state["window_mode"] = False
+    menu.page = "main"
 
     # 5. The settings page: min and the window's close (#171) - Back is the
     #    footer's, the "x" no longer duplicates it.
     menu.page = "settings"
-    menu.settings_tab = "app"      # where the language and the theme live
+    menu.settings_tab = "general"  # where the language and the theme live
     menu.layout(3840, 2160)
     icons = [i for i in menu.items if i.kind == "icon"]
     keys = [i.key for i in icons]
@@ -167,6 +168,7 @@ def main() -> int:
     #    them, the settings page must.
     def seg_keys(page: str) -> list:
         menu.page = page
+        menu.settings_tab = "general"
         menu.layout(3840, 2160)
         return [i.key for i in menu.items if i.kind == "segmented"]
 
@@ -194,7 +196,7 @@ def main() -> int:
     menu.page = "settings"
     # Language and theme live on the "program" tab since the page became
     # four tabs; the test used to see the whole page at once.
-    menu.settings_tab = "app"
+    menu.settings_tab = "general"
     menu.layout(3840, 2160)
     theme_seg = next((i for i in menu.items
                       if i.kind == "segmented" and i.key == "theme"), None)

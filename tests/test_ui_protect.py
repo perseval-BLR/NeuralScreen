@@ -200,7 +200,7 @@ def main() -> int:
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
     menu.set_state({"nr": True, "gpu_ok": True, "profile": "Natural", "profiles": ["Natural"]})
-    menu.folds = {"net"}
+    menu.page, menu.settings_tab = "settings", "smooth"   # 3.0: Smoothness
     menu.layout(1920, 1080)
     sw = next((i for i in menu.items if i.kind == "toggle" and i.key == "fg_ui_protect"), None)
     if sw is None or menu._activate_item(sw) != [("toggle", "fg_ui_protect")]:

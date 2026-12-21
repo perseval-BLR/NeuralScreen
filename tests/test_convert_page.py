@@ -134,7 +134,7 @@ def main() -> int:
 
         # 3. The Media tab's way in.
         menu.page = "settings"
-        menu.settings_tab = "rec"
+        menu.settings_tab = "media"
         menu.layout(2560, 1440)
         way_in = next((i for i in menu.items
                        if i.kind == "button" and i.key == "convert"), None)
@@ -146,12 +146,13 @@ def main() -> int:
             check(width / max(1, way_in.rect.w - u(16)), f"{lang} rec/convert",
                   f"{label!r} is {width} of {way_in.rect.w} px")
 
-        # 4. The actions strip on the main page.
+        # 4. The actions strip on the quick panel (3.0: the window picker
+        #    took the conversion cell; conversion is in Media, checked above).
         menu.page = "main"
         menu.layout(2560, 1440)
         ik = SMALL_SIZE / float(FONT_SIZE)
         icon_w = int(round(u(17) * ik)) + u(9)
-        for key in ("screenshot", "record", "convert"):
+        for key in ("screenshot", "record", "source_pick"):
             cell = next((i for i in menu.items
                          if i.kind == "button" and i.key == key), None)
             if cell is None:

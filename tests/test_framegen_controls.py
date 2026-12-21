@@ -120,6 +120,8 @@ def main():
     assert flags >> 16 == 32768
     assert ((flags >> 9) & 3) == 2
     # The resolution slider stays Boost-only: no SR to keep it company.
+    # 3.0: it lives in the settings window's Fine tuning section.
+    menu.page, menu.settings_tab = "settings", "tune"
     menu.set_state({"nr_small": False, "work_scale": .8})
     paint(menu)
     assert find(menu, "slider", "nr_res") is None

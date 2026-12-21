@@ -1,4 +1,11 @@
-"""Redesign B: the main page as tiles, a profile and four fold-outs (v2.6.0).
+"""Redesign B's fold-outs (v2.6.0), and what 3.0 kept of them.
+
+3.0 replaced the folds with a quick panel and a settings window (see
+tests/test_menu_v3.py); this test now pins that the quick panel fits 1080p
+with none of the former fold contents, the wipe's caption in its new place,
+and that the saved fold state still round-trips (old configs carry it).
+
+The original description, for the history:
 
 The main page ran to 1356 px at 100% - past a 1080p screen - with twenty-odd
 rows in one column, and the camera added seven more. It is now the four
@@ -68,7 +75,7 @@ OLD_PAGE = (
 FOLDED_AWAY = {("choice", "frame_limit_mode"), ("slider", "nr_res"),
                ("segmented", "style"), ("slider", "lens_noise"), ("slider", "lens_warmth"),
                ("segmented", "source"),
-               ("slider", "split"), ("button", "save_preset")}
+               ("slider", "split")}   # 3.0: save_preset is the quick panel's "+" chip
 
 
 def menu_with(folds, **state):
@@ -94,53 +101,36 @@ def main() -> int:
         import commands
         import settings_io
 
-        # 1. Nothing lost.
-        menu = menu_with(settings_io.MENU_FOLDS)
-        menu.layout(1920, 1080)
-        missing = [k for k in OLD_PAGE if k not in keys(menu)]
-        if missing:
-            failures.append(f"controls of the old main page are gone: {missing}")
-        menu.page, menu.settings_tab = "settings", "app"
+        # 1. Nothing lost - since 3.0 that is tests/test_menu_v3.py, over the
+        #    quick panel and every section of the settings window. Here: the
+        #    interface scale is in Settings -> General.
+        menu = menu_with(())
+        menu.page, menu.settings_tab = "settings", "general"
         menu.layout(1920, 1080)
         if ("segmented", "menu_scale") not in keys(menu):
-            failures.append("the interface scale is not on Settings -> Program")
-        print(f"    all folds open: {len(OLD_PAGE) - len(missing)} of {len(OLD_PAGE)} "
-              f"old controls present")
+            failures.append("the interface scale is not in Settings -> General")
 
-        # 2. Folded: fits 1080p, holds nothing of the folds.
-        menu = menu_with(())
+        # 2. The quick panel (3.0) fits a 1080p work area at 100% with no
+        #    scrolling, and none of the former fold-outs' controls is on it.
+        menu = menu_with(settings_io.MENU_FOLDS)
         menu.layout(1920, 1032)
-        print(f"    folded page: {menu.content_height} px, scroll {menu._max_scroll}")
+        print(f"    quick panel: {menu.content_height} px, scroll {menu._max_scroll}")
         if menu._max_scroll > 0:
-            failures.append(f"the folded main page needs {menu._max_scroll} px of "
+            failures.append(f"the quick panel needs {menu._max_scroll} px of "
                             f"scrolling on a 1080p work area at 100%")
         shown = FOLDED_AWAY & keys(menu)
         if shown:
-            failures.append(f"closed folds still laid out {sorted(shown)}")
-        folds = [i for i in menu.items if i.kind == "fold"]
-        if [f.key for f in folds] != list(settings_io.MENU_FOLDS):
-            failures.append(f"fold headers are {[f.key for f in folds]}")
-
-        # 3. A header opens and closes its block; the summary names the state.
-        net = next((f for f in folds if f.key == "net"), None)
-        if net is not None:
-            if "2496x1404" not in net.extra.get("summary", "") \
-                    or "60" not in net.extra.get("summary", ""):
-                failures.append(f"the Network summary is {net.extra.get('summary')!r}")
-            out = menu._activate_item(net)
-            if out != [("folds", ["net"])] or ("choice", "frame_limit_mode") not in keys(menu):
-                failures.append(f"opening Network gave {out} and no frame limit")
-            again = next(i for i in menu.items if i.kind == "fold" and i.key == "net")
-            out = menu._activate_item(again)
-            if out != [("folds", [])] or ("choice", "frame_limit_mode") in keys(menu):
-                failures.append(f"closing Network gave {out}")
+            failures.append(f"the quick panel lays out {sorted(shown)}")
+        if any(i.kind == "fold" for i in menu.items):
+            failures.append("the quick panel still has fold headers")
 
         # The wipe in "Source and comparison" carries its own caption and value:
         # under the window's row a bare track read as that window's size.
         from i18n import STRINGS
         for lang in ("en", "ru"):
-            m = menu_with({"source"}, lang=lang, split=0.3, window_mode=True,
+            m = menu_with((), lang=lang, split=0.3, window_mode=True,
                           window_current=(0x4D5E, "Chrome - YouTube"))
+            m.page, m.settings_tab = "settings", "source"
             m.layout(1920, 1080)
             wipe = next((i for i in m.items if i.kind == "slider" and i.key == "split"), None)
             if wipe is None or wipe.extra.get("bare")                     or wipe.extra.get("label") != STRINGS[lang]["split"]                     or wipe.extra.get("value_text") != "30%":
@@ -190,7 +180,7 @@ def main() -> int:
         print("FAIL:", f)
     if failures:
         return 1
-    print("OK: the main page is tiles and fold-outs, nothing was lost, and it fits 1080p")
+    print("OK: the quick panel fits 1080p without the former fold-outs, and the saved fold state still round-trips")
     return 0
 
 

@@ -184,7 +184,7 @@ def main() -> int:
             "gpus": ["0: RTX 5070 Ti", "1: RTX 2060 Super"],
             "gpu": "1: RTX 2060 Super",
         })
-        menu.page = "settings"
+        menu.page, menu.settings_tab = "settings", "source"
         menu.visible = True
         surf = pygame.Surface((3840, 2160))
         menu.layout(3840, 2160)

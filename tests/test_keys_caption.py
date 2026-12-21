@@ -59,7 +59,7 @@ def main() -> int:
             print(f"    ru: {len(lines)} lines: {lines}")
         # The Media tab's idle conversion row is a caption, not a value: it
         # was drawn in the numbers' mono face.
-        menu.settings_tab = "rec"
+        menu.settings_tab = "media"
         menu.layout(1920, 1080)
         row = next((i for i in menu.items if i.key == "convert_status"), None)
         if row is None or row.kind != "note" or row.extra.get("text") != s["convert_hint"]:

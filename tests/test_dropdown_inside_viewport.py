@@ -61,7 +61,7 @@ def _menu(height: int) -> "OverlayMenu":
     menu.lang = "en"
     menu.set_state({"lang": "en"})
     menu.page = "settings"
-    menu.settings_tab = "app"
+    menu.settings_tab = "general"
     menu.user_height = height
     menu.visible = True
     menu.layout(*SCREEN)

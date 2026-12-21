@@ -38,7 +38,7 @@ def _menu():
         "window_mode": False,
     })
     menu.visible = True
-    menu.folds = {"net", "tune", "camera", "source"}   # every fold-out open (v2.6.0)
+    # 3.0: no fold-outs; the quick panel is the page Tab walks first.
     menu.user_height = 360
     menu.draw(pygame.Surface((1280, 720)))
     return menu
@@ -118,7 +118,8 @@ def main() -> int:
                 failures.append("Right emitted but did not increase the slider")
 
         # Left/right operate segmented controls and deterministic toggles.
-        menu.page = "main"
+        # 3.0: the model is in the settings window's Fine tuning section.
+        menu.page, menu.settings_tab = "settings", "tune"
         menu.open_choice = None
         menu._relayout()
         style = _find(menu, "segmented", "style")
@@ -130,6 +131,8 @@ def main() -> int:
             if out != [("style", "2")]:
                 failures.append(f"Right on style emitted {out}")
 
+        menu.page = "main"
+        menu._relayout()
         toggle = _find(menu, "tile", "nr")
         if toggle is None:
             failures.append("no NR tile")
@@ -142,6 +145,10 @@ def main() -> int:
 
         # Space opens a choice, arrows move the highlighted option, Enter
         # selects it; Esc still closes list first and panel second.
+        # 3.0: the profile drop-down is the settings window's (the quick
+        # panel has chips).
+        menu.page, menu.settings_tab = "settings", "picture"
+        menu._relayout()
         profile = _find(menu, "choice", "profile")
         if profile is None:
             failures.append("no profile choice")
@@ -163,6 +170,8 @@ def main() -> int:
                 failures.append(f"second Esc emitted {second_esc}")
 
         # Enter/Space activate ordinary buttons and page navigation.
+        menu.page = "main"
+        menu._relayout()
         screenshot = _find(menu, "button", "screenshot")
         if screenshot is None:
             failures.append("no screenshot button")

@@ -248,7 +248,7 @@ def main() -> int:
     import settings_io
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page, menu.settings_tab = "settings", "capture"
+    menu.page, menu.settings_tab = "settings", "source"
     menu.set_state({"window_follow": False})
     menu.layout(1920, 1080)
     sw = next((i for i in menu.items if i.kind == "toggle" and i.key == "window_follow"), None)

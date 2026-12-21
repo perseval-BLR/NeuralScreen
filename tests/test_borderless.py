@@ -110,8 +110,8 @@ def main() -> int:
     from i18n import STRINGS
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page = "main"
-    menu.folds = {"source"}
+    # 3.0: the source block is the settings window's Source section.
+    menu.page, menu.settings_tab = "settings", "source"
     for on, key in ((False, "borderless_on"), (True, "borderless_off")):
         menu.set_state({"nr": True, "gpu_ok": True, "profile": "Natural",
                         "profiles": ["Natural"], "window_mode": True,

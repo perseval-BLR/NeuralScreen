@@ -56,7 +56,7 @@ def main() -> int:
     import commands
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page, menu.settings_tab = "settings", "rec"
+    menu.page, menu.settings_tab = "settings", "media"
     menu.set_state({"record_codec": "auto"})
     menu.layout(1920, 1080)
     if not any(i.kind == "segmented" and i.key == "record_codec" for i in menu.items):

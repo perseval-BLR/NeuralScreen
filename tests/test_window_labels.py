@@ -101,9 +101,9 @@ def main() -> int:
 
         # The main-page current-source line shows the full title, including
         # its colons, and never prepends the handle.
-        menu.page = "main"
+        # 3.0: the source block is the settings window's Source section.
+        menu.page, menu.settings_tab = "settings", "source"
         menu.open_choice = None
-        menu.folds = {"source"}     # the source lives in its fold-out (v2.6.0)
         menu.draw(surface)
         source = next((item for item in menu.items
                        if item.kind == "info" and item.key == "source_now"), None)

@@ -57,10 +57,19 @@ def build():
     menu.set_stats({"fps": 55.0, "status": "NR ON", "resolution": "3840x2160",
                     "frames": 100})
     menu.visible = True
-    # Every fold-out open (redesign B, v2.6.0): the page with all of its
-    # controls, which is what the tests built on this one click through.
-    menu.folds = {"net", "tune", "camera", "colour", "source"}
+    # 3.0: no fold-outs. The tests built on this one go to the settings
+    # window's section a control lives in (goto below).
     return menu
+
+
+def goto(menu, page, tab=None):
+    """The quick panel ("main") or a section of the settings window."""
+    menu.page = page
+    if tab:
+        menu.settings_tab = tab
+    menu.scroll = 0
+    menu.layout(3840, 2160)
+    paint(menu)
 
 
 def paint(menu):
@@ -143,7 +152,7 @@ def main() -> int:
 
     # 2. The settings page: four tabs, and each control on the one it
     #    belongs to. The page used to lay every control out at once.
-    menu.settings_tab = "app"      # the language and the theme
+    menu.settings_tab = "general"  # the language and the theme
     menu.layout(3840, 2160)
     paint(menu)
     lang_choice = find(menu, "choice", "lang")
@@ -167,7 +176,7 @@ def main() -> int:
         # before clicking anything below the list.
         menu.layout(3840, 2160)
         paint(menu)
-    menu.settings_tab = "app"      # the theme segment lives here now
+    menu.settings_tab = "general"  # the theme segment lives here now
     menu.layout(3840, 2160)
     paint(menu)
     for key, want in (("theme", [("theme", "dark")]),):
@@ -199,8 +208,8 @@ def main() -> int:
     # of the three restart the worker when they fire (spout, hdr).
     # The toggles are spread over the tabs now: capture holds hdr and the
     # static skip, recording holds spout and the indicator.
-    for tg_key, tg_tab in (("spout", "rec"), ("rec_indicator", "rec"),
-                           ("hdr", "capture")):
+    for tg_key, tg_tab in (("spout", "media"), ("rec_indicator", "media"),
+                           ("hdr", "source")):
         menu.settings_tab = tg_tab
         menu.layout(3840, 2160)
         tg = find(menu, "toggle", tg_key)
@@ -221,7 +230,7 @@ def main() -> int:
     # 16.09: only explicit switches and choices react). A click on the empty
     # left half of a toggle row must emit nothing - it used to flip the
     # switch.
-    menu.settings_tab = "rec"
+    menu.settings_tab = "media"
     menu.layout(3840, 2160)
     paint(menu)
     label_tg = find(menu, "toggle", "spout")
@@ -237,7 +246,7 @@ def main() -> int:
     # The hint under a toggle is a caption, not a hit target: a click on
     # the explanation must emit nothing (the Spout2 toggle restarts the
     # worker, so a stray click there would freeze the screen for seconds).
-    menu.settings_tab = "rec"
+    menu.settings_tab = "media"
     menu.layout(3840, 2160)
     paint(menu)
     spout_tg = find(menu, "toggle", "spout")
@@ -273,9 +282,12 @@ def main() -> int:
         out = click(menu, toggle)
         if out != [("nr",)]:
             failures.append(f"toggle: expected [('nr',)], got {out}")
+    # The profile drop-down is the settings window's (Picture); the quick
+    # panel has chips, checked in test_menu_v3.
+    goto(menu, "settings", "picture")
     prof = find(menu, "choice", "profile")
     if prof is None:
-        failures.append("no profile choice on the main page")
+        failures.append("no profile choice in Settings -> Picture")
     else:
         out = click(menu, prof)
         if out != []:
@@ -290,6 +302,7 @@ def main() -> int:
             out = click(menu, opts[1])
             if out != [("profile", "Strong / Cinematic")]:
                 failures.append(f"profile pick: expected Strong, got {out}")
+    goto(menu, "main")
     for key, want in (("screenshot", [("button", "screenshot")]),
                       ("record", [("button", "record")])):
         btn = find(menu, "button", key)
@@ -306,11 +319,10 @@ def main() -> int:
     # The profile list above was expanded and collapsed; its rows move
     # everything below, and a segment's cells are geometry the DRAWER
     # fills. Lay out and paint again or the clicks land on the old rects.
-    menu.layout(3840, 2160)
-    paint(menu)
+    goto(menu, "settings", "tune")
     seg = find(menu, "segmented", "style")
     if seg is None:
-        failures.append("no style segment on the main page")
+        failures.append("no style segment in Settings -> Fine tuning")
     else:
         cells = seg.extra.get("cells") or []
         if len(cells) != 3:
@@ -331,7 +343,7 @@ def main() -> int:
     #      the profile they came from, and reverting is picking the same
     #      profile again - which is what replaces every parameter with the
     #      profile's own.
-    menu.page = "main"
+    menu.page, menu.settings_tab = "settings", "picture"
     menu.set_state({"profile": "Natural",
                     "param_defaults": {"intensity": 1.0, "local_tone": 0.5,
                                        "local_structure": 1.0,
@@ -372,7 +384,7 @@ def main() -> int:
 
     # 3a4. The row that names the captured window opens the picker. It was
     #      the one line on the page that looked like a control and was not.
-    menu.page = "main"
+    menu.page, menu.settings_tab = "settings", "source"
     menu.state["window_mode"] = True
     menu.set_state({"window_current": "1A2B3C: Firefox"})
     menu.layout(3840, 2160)
@@ -386,17 +398,15 @@ def main() -> int:
         if menu.page != "windows" or out != [("capture", None)]:
             failures.append(f"the captured-window row must open the picker, "
                             f"got page={menu.page!r} out={out}")
-    menu.page = "main"
     menu.state["window_mode"] = False
-    menu.layout(3840, 2160)
-    paint(menu)
+    goto(menu, "settings", "source")
 
     # 3b. The source segment carries what the Actions buttons used to: the
     #     left cell returns to the whole screen (nothing to do when it is
     #     already there), the right cell opens the window list.
     seg = find(menu, "segmented", "source")
     if seg is None:
-        failures.append("no source segment on the main page")
+        failures.append("no source segment in Settings -> Source")
     else:
         cells = seg.extra.get("cells") or []
         if len(cells) != 2:
@@ -417,7 +427,7 @@ def main() -> int:
             if out != [("capture", None)] or menu.page != "windows":
                 failures.append(f"one window: expected the window page, got {out}")
         # And from window mode the left cell is the way back out.
-        menu.page = "main"
+        menu.page = "settings"
         menu.state["window_mode"] = True
         menu.layout(3840, 2160)
         paint(menu)
@@ -448,8 +458,10 @@ def main() -> int:
         failures.append("no back button on the windows page")
     else:
         out = click(menu, back)
-        if menu.page != "main" or out != [("capture", None)]:
-            failures.append(f"back: expected main page, got {out}")
+        # The list was opened from Settings -> Source, and Back returns there.
+        if menu.page != "settings" or out != [("capture", None)]:
+            failures.append(f"back: expected the settings window, got {out}")
+        menu.page = "main"
 
     # 5. The footer exit on the main page.
     menu.layout(3840, 2160)
@@ -469,26 +481,26 @@ def main() -> int:
     # output frames come back bit-identical at every position of it
     # (measured, 12.09). A control that answers and does nothing is worse
     # than no control, so it is simply not laid out then.
-    menu.layout(3840, 2160)
-    paint(menu)
+    goto(menu, "settings", "tune")
     if find(menu, "slider", "nr_res") is not None:
         failures.append("the resolution slider is laid out with Boost off, "
                         "where every position of it does the same thing")
-    boost = find(menu, "tile", "boost")
+    # 3.0: Boost is a switch in Fine tuning, beside the resolution it gates.
+    boost = find(menu, "toggle", "boost")
     if boost is None:
-        failures.append("no Boost tile on the main page")
+        failures.append("no Boost switch in Settings -> Fine tuning")
     else:
         out = click(menu, boost)
         if out != [("toggle", "boost")]:
             failures.append(f"boost: expected [('toggle', 'boost')], got {out}")
     menu.set_state({"nr_small": True, "work_size": "2496x1404"})
-    menu.layout(3840, 2160)
-    paint(menu)
-    for key, want_prefix in (("intensity", "param"), ("split", "split"),
-                             ("nr_res", "nr_res")):
+    for key, want_prefix, where in (("intensity", "param", ("main",)),
+                                    ("split", "split", ("settings", "source")),
+                                    ("nr_res", "nr_res", ("settings", "tune"))):
+        goto(menu, *where)
         sl = find(menu, "slider", key)
         if sl is None:
-            failures.append(f"no {key} slider on the main page")
+            failures.append(f"no {key} slider in {where}")
             continue
         sl = into_view(menu, sl)
         track = sl.extra.get("track")
@@ -503,12 +515,11 @@ def main() -> int:
 
     # 7. The preset buttons: Save emits, Delete is disabled without an
     #    active user preset and emits nothing.
-    menu.layout(3840, 2160)
-    paint(menu)
+    goto(menu, "settings", "picture")
     save_btn = find(menu, "button", "save_preset")
     del_btn = find(menu, "button", "delete_preset")
     if save_btn is None or del_btn is None:
-        failures.append("the preset buttons are missing on the main page")
+        failures.append("the preset buttons are missing in Settings -> Picture")
     else:
         out = click(menu, save_btn)
         if out != [("button", "save_preset")]:
@@ -538,12 +549,11 @@ def main() -> int:
     #    row's button carries its job and its action in the key; the footer
     #    adds files; the output choices send their values; and a file dropped
     #    on the panel opens the page and joins the queue.
-    menu.page = "main"
-    menu.layout(3840, 2160)
-    paint(menu)
+    # 3.0: conversion is opened from Settings -> Media.
+    goto(menu, "settings", "media")
     cell = find(menu, "button", "convert")
     if cell is None:
-        failures.append("no Convert cell in the main page's actions")
+        failures.append("no Convert button in Settings -> Media")
     else:
         out = click(menu, cell)
         if menu.page != "convert" or out != [("capture", None)]:

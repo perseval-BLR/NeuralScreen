@@ -168,7 +168,7 @@ def main() -> int:
         menu.layout(3840, 2160)
         if any(i.kind == "toggle" and i.key == "hdr" for i in menu.items):
             lang_failures.append(f"{lang}: the HDR switch is on the MAIN page")
-        menu.page = "settings"
+        menu.page, menu.settings_tab = "settings", "source"
         menu.layout(3840, 2160)
         row = next((i for i in menu.items
                     if i.kind == "toggle" and i.key == "hdr"), None)

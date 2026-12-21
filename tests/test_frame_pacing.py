@@ -127,6 +127,8 @@ def check_settings_and_ui() -> None:
     pygame.init()
     try:
         menu = build()
+        # 3.0: the frame limit is in the settings window's Smoothness section.
+        menu.page, menu.settings_tab = "settings", "smooth"
         paint(menu)
         assert find(menu, "choice", "frame_limit_mode") is not None
         assert find(menu, "slider", "frame_limit_custom") is None

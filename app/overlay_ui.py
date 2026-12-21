@@ -214,13 +214,34 @@ FONT_SIZE = 17
 TITLE_SIZE = 21
 SMALL_SIZE = 14
 
-#: The settings page, in the order the tabs are drawn. Four is the ceiling
-#: at this panel width - measured across twelve languages, Polish takes 96%
-#: of the strip - so a fifth subject needs a wider panel or a scrolling
-#: strip, not another tab squeezed in.
 #: The longest name a renamed preset may take (#202).
 PRESET_NAME_MAX = 32
-SETTINGS_TABS = ("capture", "rec", "keys", "app")
+
+#: The settings window (3.0): every section, in the order the side column
+#: lists them. The main page became a quick panel, and everything it used to
+#: fold away lives here, one section per subject. A row of tabs could not
+#: hold ten names (four was the ceiling at this width), so they are a column.
+SETTINGS_TABS = ("picture", "colour", "smooth", "tune", "camera",
+                 "source", "media", "keys", "general", "advanced")
+#: The column's groups: (title string key, sections).
+SETTINGS_GROUPS = (("nav_processing", ("picture", "colour", "smooth", "tune",
+                                       "camera")),
+                   ("nav_output", ("source", "media", "keys")),
+                   ("nav_program", ("general", "advanced")))
+#: The side column's width. Below SIDE_W_MIN of free screen width the column
+#: gives way to a drop-down at the top of the content.
+SIDE_W = 200
+SIDE_W_MIN = 120
+#: The settings window's height ceiling: every section pads out to the
+#: tallest one so the window does not jump, but only up to this - a long
+#: section ("Fine tuning" with the NR passes) scrolls instead of leaving the
+#: short ones with half a screen of empty panel.
+SETTINGS_MAX_H = 940
+#: Where each former main-page fold lives in the settings window: (section,
+#: title string key or None to continue the section without a new header).
+FOLD_TABS = {"net": ("smooth", None), "tune": ("tune", "sec_model"),
+             "camera": ("camera", "sec_lens"), "colour": ("colour", "fold_colour"),
+             "source": ("source", "sec_compare")}
 
 PARAM_KEYS = ("intensity", "local_tone", "local_structure", "skin_structure")
 # The fallback range, used only if the state has no "param_ranges" - the
@@ -570,6 +591,8 @@ class OverlayMenu:
         #: to do one thing, and being returned to last week's tab is not
         #: what anyone wants from it.
         self.settings_tab = SETTINGS_TABS[0]
+        #: Where Back on the window list and the conversion page returns to.
+        self._return_page = "main"
         self._stats_rect = pygame.Rect(0, 0, 0, 0)
         self._stats_line1_rel = pygame.Rect(0, 0, 0, 0)
         self._gpu_rect = pygame.Rect(0, 0, 0, 0)
@@ -1162,7 +1185,7 @@ class OverlayMenu:
             finally:
                 self._measuring = False
                 self.settings_tab = saved_tab
-            self._settings_content_h = tallest
+            self._settings_content_h = min(tallest, self._u(SETTINGS_MAX_H))
         s = STRINGS.get(self.lang, STRINGS["en"])
         w = self._u(PANEL_W)
         # Never wider than the screen: a 1080-wide portrait monitor at the
@@ -1177,6 +1200,18 @@ class OverlayMenu:
         gap = self._u(ROW_GAP)
         inner_w = w - pad * 2
         act_h = self._u(ACTION_H)
+        # The settings window (3.0): the content keeps the panel's width and a
+        # side column with the sections is added on its left. When the screen
+        # cannot spare the column, the sections become a drop-down instead.
+        side_w = 0
+        if self.page == "settings":
+            side_w = self._u(SIDE_W)
+            if screen_w > 0:
+                side_w = min(side_w, max(0, int(screen_w) - w))
+            if side_w < self._u(SIDE_W_MIN):
+                side_w = 0
+            w += side_w
+        self._side_w = side_w
 
         items: list[Item] = []
         # Header icons: help, settings and the collapse button. The collapse
@@ -1197,6 +1232,9 @@ class OverlayMenu:
                  else [])  # the windows page: no header icons at all - the
         # Back button in the footer is the only way out (user rule 10.09).
         # Laid out right to left: the right edge is the last icon.
+        # In the settings window every row starts past the side column: the
+        # builders below all read `pad` as the content's left edge.
+        pad += side_w
         for idx, kind in enumerate(reversed(order)):
             ix = pad + inner_w - iw - idx * (iw + igap)
             items.append(Item("icon", kind,
@@ -1256,12 +1294,13 @@ class OverlayMenu:
         #: SECTION, and the same control kind appears both with and without one.
         squares = False
 
-        def section(title: str, tab: str | None = None,
+        def section(title: str | None, tab: str | None = None,
                     squares_here: bool = False) -> None:
             nonlocal cy, show, squares
             show = tab is None or tab == self.settings_tab
             squares = squares_here
-            if not show:
+            if not show or title is None:
+                # No title: the rows that follow continue the section above.
                 return
             # Measured from what is actually on the page, not from whatever the
             # last builder left in `cy`: each of them adds its own trailing air
@@ -1518,8 +1557,17 @@ class OverlayMenu:
             The header says what the block holds even when it is closed - a
             closed block that hides its state is a setting nobody can see.
             Which blocks are open is the menu's own state, saved with the
-            layout ("folds")."""
+            layout ("folds").
+
+            3.0: the quick panel has no folds, and in the settings window a
+            fold is its section - always open, under its own title."""
             nonlocal cy
+            if self.page == "settings":
+                tab, title_key = FOLD_TABS[key]
+                section(s.get(title_key, label) if title_key else None, tab)
+                return show
+            if self.page == "main":
+                return False
             if not show:
                 return False
             is_open = key in self.folds
@@ -1542,7 +1590,7 @@ class OverlayMenu:
                                   pygame.Rect(pad, cy, inner_w, act_h),
                                   extra={"label": s.get("win_none", "No windows"),
                                          "filled": False}))
-                cy += act_h + pad
+                cy += act_h + self._u(PAD)
             else:
                 row_h = self._u(CTRL_H) + self._u(8)
                 for raw_window in wins:
@@ -1680,36 +1728,16 @@ class OverlayMenu:
                    bool(self.state.get("convert_audio", True)))
 
         elif self.page == "settings":
-            # Four tabs where six sections used to run one after another. The
-            # page is where everything set once in a lifetime lives, and it
-            # is where every new setting will land - a single column of
-            # sections is what made the old menu grow without bound.
-            # A row of TABS, not a segment: the active one is a raised cell
-            # with an accent square, not an accent-filled cell. An accent fill
-            # is this panel's word for "on", and a tab is a place, not a switch.
-            tab_h = self._u(15) + 2 * self._u(10)
-            self._tabs_rel = pygame.Rect(pad, cy, inner_w, tab_h)
-            cy += tab_h + self._u(4)
-            # The tabs as items: one per group, in a row. They are built here
-            # rather than by the `segmented` helper because their chosen state
-            # is drawn as a square, and the helper's whole contract is "the
-            # chosen cell is accent-filled".
-            tab_w = inner_w // len(SETTINGS_TABS)
-            for idx, t in enumerate(SETTINGS_TABS):
-                # `cw`, NOT `w`: `w` is the panel's width for the rest of this
-                # function, and reusing the name here made every rect below the
-                # loop 122 wide - the panel's viewport included, so the tabs
-                # could not be hit.
-                cw = tab_w if idx < len(SETTINGS_TABS) - 1 \
-                    else inner_w - tab_w * (len(SETTINGS_TABS) - 1)
-                items.append(Item(
-                    "tab", t,
-                    pygame.Rect(pad + idx * tab_w, self._tabs_rel.y, cw,
-                                self._tabs_rel.h),
-                    extra={"label": s[f"tab_{t}"],
-                           "active": t == self.settings_tab}))
+            # 3.0: the sections are a side column (laid out at the end, it
+            # does not scroll). Without room for the column they are this
+            # drop-down at the top of the content instead.
+            self._tabs_rel = pygame.Rect(0, 0, 0, 0)
+            if not side_w:
+                choice("settings_tab", s.get("settings_section", "Section"),
+                       self.settings_tab, list(SETTINGS_TABS),
+                       labels=[s.get(f"nav_{t}", t) for t in SETTINGS_TABS])
 
-            section(s["sec_capture"], "capture")
+            section(s["sec_capture"], "source")
             monitors = self.state.get("monitors") or []
             if monitors:
                 # The hint is here because two people asked the same question
@@ -1743,11 +1771,13 @@ class OverlayMenu:
             toggle("window_follow", s.get("window_follow", "Follow the focused window"),
                    bool(self.state.get("window_follow", False)),
                    hint=s.get("window_follow_hint", ""))
+            section(s.get("sec_engine", "Engine"), "advanced")
             choice("motion_backend", s.get("motion_backend", "Motion estimation"),
                    self.state.get("motion_backend", "nvofa"), ["nvofa", "cpu"],
                    labels=[s.get("motion_nvofa", "NVOFA (experimental)"),
                            "CPU DIS"],
                    hint=s.get("motion_hint", "Restarts the worker; CPU fallback if unavailable"))
+            section(s.get("sec_screenshots", "Screenshots"), "media")
             choice("screenshot_mode", s.get("screenshot_mode", "Screenshot saving"),
                    str(self.state.get("screenshot_mode", "ask")),
                    ["ask", "auto"],
@@ -1788,7 +1818,7 @@ class OverlayMenu:
             # the screen itself. Spout2 (off by default) publishes the
             # processed picture for external recorders; the recording
             # indicator is a display preference of the same subject.
-            section(s["sec_recording"], "rec")
+            section(s["sec_recording"], "media")
             record_dir = self.state.get("recording_dir") or ""
             record_label = s.get("record_dir_btn", "Recording folder...")
             if record_dir:
@@ -1859,7 +1889,7 @@ class OverlayMenu:
             # repeated here on purpose - a conversion uses the profile and
             # the sliders the panel is already showing, so there is one place
             # to tune the look and not two that can disagree.
-            section(s.get("sec_convert", "file conversion"), "rec")
+            section(s.get("sec_convert", "file conversion"), "media")
             busy = bool(self.state.get("convert_busy"))
             if show:
                 # Opens the conversion page, where the queue and the output
@@ -1891,7 +1921,7 @@ class OverlayMenu:
                                       extra={"text": text}))
                     cy += note_h + self._u(4)
 
-            section(s["sec_behaviour"], "app")
+            section(s["sec_behaviour"], "general")
             toggle("open_on_start", s["open_on_start"],
                    bool(self.state.get("open_on_start")))
             toggle("autostart", s.get("autostart", "Autostart with Windows"),
@@ -1916,14 +1946,21 @@ class OverlayMenu:
             # anyway, which is what a real-time overlay needs and what costs
             # battery and heat. On by default: the report came from someone who
             # minimised the program expecting it to keep working.
+            # #157: the grey veil and the assembling mark while the pipeline
+            # restarts - or the desktop, unchanged.
+            section(s.get("sec_performance", "Performance"), "advanced")
             toggle("keep_speed_when_hidden",
                    s.get("keep_speed_when_hidden", "Keep full speed when hidden"),
                    bool(self.state.get("keep_speed_when_hidden", True)),
                    hint=s.get("keep_speed_hint", ""))
-            # #157: the grey veil and the assembling mark while the pipeline
-            # restarts - or the desktop, unchanged.
             toggle("dim_on_rebuild", s.get("dim_on_rebuild", "Dim while rebuilding"),
                    bool(self.state.get("dim_on_rebuild", True)))
+            # Windows' priority class for both processes (#170) - what Task
+            # Manager's "Set priority" does, kept across restarts.
+            segmented("process_priority", s["process_priority"],
+                      str(self.state.get("process_priority", "normal")),
+                      ["normal", "above_normal", "high"],
+                      [s["prio_normal"], s["prio_above"], s["prio_high"]])
 
             section(s["sec_hotkeys"], "keys")
             # The master switch (#134), above the individual keys because it
@@ -1976,7 +2013,7 @@ class OverlayMenu:
             # (user rule 10.09: the main page is the main page - settings
             # live behind the gear). The segmented controls emit the same
             # ("lang", ...) / ("theme", ...) actions main already handles.
-            section(s["sec_view"], "app")
+            section(s["sec_view"], "general")
             # The language list: a drop-down, not segments - the full set
             # of popular languages (12) cannot fit in a segmented row
             # (user rule 10.09: the list expands, it is not cycled).
@@ -1992,12 +2029,6 @@ class OverlayMenu:
                       str(self.state.get("notifications", "all")),
                       ["all", "errors", "none"],
                       [s["notify_all"], s["notify_errors"], s["notify_none"]])
-            # Windows' priority class for both processes (#170) - what Task
-            # Manager's "Set priority" does, kept across restarts.
-            segmented("process_priority", s["process_priority"],
-                      str(self.state.get("process_priority", "normal")),
-                      ["normal", "above_normal", "high"],
-                      [s["prio_normal"], s["prio_above"], s["prio_high"]])
             # The interface scale (it lived above Quit on the main page until
             # redesign B; a folded main page fits 1080p at 100%, and the
             # corner grip still scales the panel where it stands).
@@ -2018,7 +2049,7 @@ class OverlayMenu:
             channel = self.state.get("channel") or ""
             about = self.state.get("about") or {}
             if channel or about:
-                section(s["sec_about"], "app")
+                section(s["sec_about"], "advanced")
                 # The same four facts the log header opens with. Every issue
                 # starts by asking which version and which driver; this is
                 # the answer, where it can be read without finding the log.
@@ -2067,17 +2098,31 @@ class OverlayMenu:
                     cy += act_h + self._u(6)
                 if show and about:
                     cy += self._u(6)
-            if channel:
-                act_h = self._u(ACTION_H)
-                if show:
-                    items.append(Item("button", "channel",
-                                      pygame.Rect(pad, cy, inner_w, act_h),
-                                      extra={"label": channel,
-                                             "filled": False}))
-                    # The footer below opens with its own rule and spacing;
-                    # a full PAD on top of that was the second hole.
-                    cy += act_h + self._u(6)
-        else:
+            # The author's pages (3.0): the channel, the two Boosty pages the
+            # README's badges open, and the project page - a grid of plain
+            # buttons at the end of the general section, where the channel
+            # label used to sit alone under "about".
+            section(s.get("sec_links", "Author and support"), "general")
+            if show:
+                links = (("channel", channel or s.get("link_youtube", "YouTube")),
+                         ("github", s.get("link_github", "GitHub")),
+                         ("boosty_donate", s.get("link_boosty_donate",
+                                                 "Buy me a coffee (Boosty)")),
+                         ("boosty", s.get("link_boosty",
+                                          "Support the project (Boosty)")))
+                half = inner_w // 2
+                for idx, (key, label) in enumerate(links):
+                    col = idx % 2
+                    cw = half if col == 0 else inner_w - half
+                    items.append(Item("button", key,
+                                      pygame.Rect(pad + col * half, cy, cw, act_h),
+                                      extra={"label": label, "filled": False,
+                                             "pair": "left" if col == 0
+                                             else "right"}))
+                    if col == 1:
+                        cy += act_h + self._u(6)
+
+        if self.page in ("main", "settings"):
             # The main page (v2.6.0, redesign B): the four switches people
             # reach for during a game as tiles, the profile and its strength,
             # then four fold-outs for the rest. The page it replaced ran to
@@ -2093,12 +2138,22 @@ class OverlayMenu:
             off_s = s.get("tile_off", "Off")
             tile_gap = self._u(8)
             tile_h = self._u(TILE_H)
+            # 3.0: the main page is the quick panel - three switches, the
+            # profile, its strength and the FG step. Everything else is a
+            # section of the settings window, built by this same code with
+            # the folds turned into sections (see fold()).
+            quick = self.page == "main"
+            # Boost left the tiles for "Fine tuning": it is the network's
+            # resolution, set once, not a switch reached for during a game.
             tiles = (("nr", "NR", on_s if nr_on else off_s, nr_on),
                      ("frame_generation", "FG",
                       f"×{multiplier}" if fg else off_s, fg),
-                     ("boost", s["boost"], on_s if boost else off_s, boost),
                      ("lens", s["lens"], on_s if lens_on else off_s, lens_on))
             tile_w = (inner_w - tile_gap * (len(tiles) - 1)) // len(tiles)
+            if not quick:
+                tiles = ()
+                section(s.get("sec_fg", "Frame generation"), "smooth")
+                toggle("frame_generation", s.get("fg_toggle", "Frame generation"), fg)
             for idx, (key, label, value_text, on) in enumerate(tiles):
                 tx = pad + idx * (tile_w + tile_gap)
                 w_here = (pad + inner_w - tx if idx == len(tiles) - 1 else tile_w)
@@ -2107,7 +2162,8 @@ class OverlayMenu:
                                   value=1.0 if on else 0.0,
                                   extra={"label": label,
                                          "value_text": value_text}))
-            cy += tile_h + gap
+            if tiles:
+                cy += tile_h + gap
 
             # The multiplier, always on screen: a preference for the next
             # attempt as much as a live control. A step picked with FG off
@@ -2128,21 +2184,34 @@ class OverlayMenu:
             # Named "DLSS 4.5 FG", not "Frame multiplier": five cells leave
             # 251 px for the caption, and the translated word needs up to 288
             # (es) - test_fg_row_fits measures it in every language.
-            toggle("frame_multiplier", "DLSS 4.5 FG",
-                   fg, hint=fg_hint, segments_only=True,
-                   inline_right=[(f"frame_multiplier:{m}", f"×{m}")
-                                 for m in range(2, FG_MULTIPLIER_MAX + 1)])
-            steps = list(range(2, FG_MULTIPLIER_MAX + 1))
-            first = len(items) - len(steps)
-            for idx, value in enumerate(steps):
-                items[first + idx].extra["filled"] = fg and multiplier == value
+            # Shown with FG off too, on the quick panel as well: a 40-series
+            # card caps at x2, and a row locked behind the switch left it no
+            # way to pick x2 before its first switch-on failed (user, 15.09).
+            if show:
+                toggle("frame_multiplier", "DLSS 4.5 FG",
+                       fg, hint=fg_hint, segments_only=True,
+                       inline_right=[(f"frame_multiplier:{m}", f"×{m}")
+                                     for m in range(2, FG_MULTIPLIER_MAX + 1)])
+                steps = list(range(2, FG_MULTIPLIER_MAX + 1))
+                first = len(items) - len(steps)
+                for idx, value in enumerate(steps):
+                    items[first + idx].extra["filled"] = fg and multiplier == value
 
             # What the picture looks like: the profile, and how strongly.
-            choice("profile", s["profile"], str(self.state.get("profile", "")),
-                   list(self.state.get("profiles") or []))
+            profile_now = str(self.state.get("profile", ""))
+            profiles = list(self.state.get("profiles") or [])
+            if quick:
+                # The profiles as chips, one click each, the user's own
+                # presets beside the built-in ones; "+" saves the current
+                # picture as a new preset.
+                self._chips(items, s, pad, inner_w, cy, profile_now, profiles)
+                cy = max(it.rect.bottom for it in items) + gap
+            else:
+                section(s["profile"], "picture")
+                choice("profile", s["profile"], profile_now, profiles)
             # "modified - revert", only when it is true: the profile is a
             # starting point, and this says you have left it.
-            if self._profile_modified():
+            if show and self._profile_modified():
                 items.append(Item("button", "revert_profile",
                                   pygame.Rect(pad, cy, inner_w,
                                               self._u(SMALL_SIZE) + self._u(6)),
@@ -2170,6 +2239,38 @@ class OverlayMenu:
                        value_text=value_text, mark=defaults.get(key))
 
             param_slider("intensity")
+
+            def preset_rows() -> None:
+                """Save, delete and rename: the user's presets, under the profile."""
+                nonlocal cy
+                # One strip, two cells. Delete only while a user preset is
+                # active - the built-in profiles stay.
+                bw = inner_w // 2
+                for idx, (key, label) in enumerate((
+                        ("save_preset", s["save_preset"]),
+                        ("delete_preset", s["delete_preset"]))):
+                    cw = bw if idx == 0 else inner_w - bw
+                    items.append(Item("button", key,
+                                      pygame.Rect(pad + idx * bw, cy, cw, act_h),
+                                      extra={"label": label, "filled": False,
+                                             "pair": "left" if idx == 0 else "right",
+                                             "disabled": key == "delete_preset"
+                                             and not self.state.get("preset_active")}))
+                cy += act_h + gap
+                # Rename (#202): a row of its own under the pair, only while a
+                # user preset is active - three cells did not fit the long
+                # languages. While renaming the row is the text field: type,
+                # Enter keeps the name, Esc leaves it as it was.
+                if self.state.get("preset_active") or self.renaming is not None:
+                    renaming = self.renaming is not None
+                    label = (self.rename_text + "|") if renaming else s["rename_preset"]
+                    items.append(Item("button", "rename_preset",
+                                      pygame.Rect(pad, cy, inner_w, act_h),
+                                      extra={"label": label, "filled": renaming}))
+                    cy += act_h + gap
+
+            if not quick and show:
+                preset_rows()
 
             # The fold-outs. Each header carries a summary of what it holds.
             limit_mode = str(self.state.get("frame_limit_mode", "unlimited"))
@@ -2214,39 +2315,6 @@ class OverlayMenu:
                     slider("frame_limit_custom", 15, 240, custom_fps,
                            s.get("frame_limit_custom_value", "Custom limit"),
                            value_text=f"{custom_fps} fps")
-                # The work size and the cascade only exist under Boost: without
-                # it the network runs at the full frame and both would be
-                # controls that change nothing (measured 12.09).
-                if boost:
-                    cap = float(self.state.get("work_scale_cap", 1.0))
-                    pos = float(self.state.get("work_scale", cap))
-                    work = str(self.state.get("work_size") or "")
-                    lo = float(self.state.get("work_scale_min", 0.1))
-                    slider("nr_res", lo, cap, pos, s["nr_res"],
-                           value_text=work if work else f"{pos:.2f}")
-                    segmented("nr_passes", s.get("nr_passes", "NR passes"),
-                              str(max(1, min(4, passes_now))),
-                              ["1", "2", "3", "4"], labels=["1", "2", "3", "4"])
-                    items[-1].extra["state_default"] = "1"
-                    per_pass = self.state.get("nr_pass_params") or {}
-                    if passes_now >= 2:
-                        toggle("pass_params", s.get("pass_params", "Own set"),
-                               bool(per_pass), s.get("pass_params_hint", ""))
-                        if per_pass:
-                            segmented("pass_style", s["style"],
-                                      str(int(per_pass.get("style", 1))),
-                                      ["0", "1", "2"],
-                                      labels=[s["style_0"], s["style_1"],
-                                              s["style_2"]])
-                            pdefaults = self.state.get("pass_param_defaults") or {}
-                            pranges = self.state.get("pass_param_ranges") or {}
-                            for key in PARAM_KEYS:
-                                lo, hi = pranges.get(key) or PARAM_FALLBACK
-                                val = float(per_pass.get(key, 0.0))
-                                slider(f"pass_{key}", float(lo), float(hi), val,
-                                       s[key], value_text=f"{val:.2f}",
-                                       mark=pdefaults.get(key))
-
             style_now = int(self.state.get("style", 1))
             if fold("tune", s.get("fold_tune", "Fine tuning"),
                     s.get(f"style_{style_now}", "")):
@@ -2286,36 +2354,57 @@ class OverlayMenu:
                 for key in PARAM_KEYS:
                     if key != "intensity":
                         param_slider(key)
-                # Save / Delete preset: one strip, two cells. Delete only while
-                # a user preset is active - the built-in profiles stay.
-                bw = inner_w // 2
-                for idx, (key, label) in enumerate((
-                        ("save_preset", s["save_preset"]),
-                        ("delete_preset", s["delete_preset"]))):
-                    cw = bw if idx == 0 else inner_w - bw
-                    items.append(Item("button", key,
-                                      pygame.Rect(pad + idx * bw, cy, cw, act_h),
-                                      extra={"label": label, "filled": False,
-                                             "pair": "left" if idx == 0 else "right",
-                                             "disabled": key == "delete_preset"
-                                             and not self.state.get("preset_active")}))
-                cy += act_h + gap
-                # Rename (#202): a row of its own under the pair, only while a
-                # user preset is active - three cells did not fit the long
-                # languages. While renaming the row is the text field: type,
-                # Enter keeps the name, Esc leaves it as it was.
-                if self.state.get("preset_active") or self.renaming is not None:
-                    renaming = self.renaming is not None
-                    label = (self.rename_text + "|") if renaming else s["rename_preset"]
-                    items.append(Item("button", "rename_preset",
-                                      pygame.Rect(pad, cy, inner_w, act_h),
-                                      extra={"label": label, "filled": renaming}))
-                    cy += act_h + gap
+
+            # Fine tuning's second half: the network's resolution and the NR
+            # passes, under Boost. Settings window only (the quick panel has
+            # no sections), after the model - which is set far more often.
+            if not quick:
+                # 3.0: the network's resolution and the cascade are "Fine
+                # tuning", with Boost - the switch they depend on - above them.
+                section(s.get("sec_resolution", "Resolution"), "tune")
+                toggle("boost", s.get("boost_full", s["boost"]), boost,
+                       hint=s.get("boost_hint", ""))
+                # The work size and the cascade only exist under Boost: without
+                # it the network runs at the full frame and both would be
+                # controls that change nothing (measured 12.09).
+                if boost:
+                    cap = float(self.state.get("work_scale_cap", 1.0))
+                    pos = float(self.state.get("work_scale", cap))
+                    work = str(self.state.get("work_size") or "")
+                    lo = float(self.state.get("work_scale_min", 0.1))
+                    slider("nr_res", lo, cap, pos, s["nr_res"],
+                           value_text=work if work else f"{pos:.2f}")
+                    segmented("nr_passes", s.get("nr_passes", "NR passes"),
+                              str(max(1, min(4, passes_now))),
+                              ["1", "2", "3", "4"], labels=["1", "2", "3", "4"])
+                    items[-1].extra["state_default"] = "1"
+                    per_pass = self.state.get("nr_pass_params") or {}
+                    if passes_now >= 2:
+                        toggle("pass_params", s.get("pass_params", "Own set"),
+                               bool(per_pass), s.get("pass_params_hint", ""))
+                        if per_pass:
+                            segmented("pass_style", s["style"],
+                                      str(int(per_pass.get("style", 1))),
+                                      ["0", "1", "2"],
+                                      labels=[s["style_0"], s["style_1"],
+                                              s["style_2"]])
+                            pdefaults = self.state.get("pass_param_defaults") or {}
+                            pranges = self.state.get("pass_param_ranges") or {}
+                            for key in PARAM_KEYS:
+                                lo, hi = pranges.get(key) or PARAM_FALLBACK
+                                val = float(per_pass.get(key, 0.0))
+                                slider(f"pass_{key}", float(lo), float(hi), val,
+                                       s[key], value_text=f"{val:.2f}",
+                                       mark=pdefaults.get(key))
 
             # The camera over the processed picture (native/lens.inl). Its
             # on/off is the tile; the block holds what it does, and can be set
             # up before it is turned on.
             if fold("camera", s["lens"], on_s if lens_on else off_s):
+                # The window's own switch for the camera: the quick panel has
+                # the tile, and a section that sets the effect up should be able
+                # to show it.
+                toggle("lens", s.get("lens_toggle", s["lens"]), lens_on)
                 bend = self.state.get("lens_bend", True) is not False
                 toggle("lens_bend", s["lens_bend"], bend)
                 if bend:
@@ -2384,69 +2473,101 @@ class OverlayMenu:
                 slider("split", 0.0, 1.0, split_val, s["split"],
                        hint=s["split_hint"], ticks=11,
                        value_text=f"{int(round(split_val * 100))}%")
-            cy += self._u(10)
-            progress = self.state.get("convert_progress")
-            convert_label = s.get("convert", "Convert")
-            if isinstance(progress, (int, float)):
-                convert_label = f"{convert_label} {int(progress * 100)}%"
-            rows = (
-                (("screenshot", s["screenshot"]),
-                 ("record", (s.get("record_finalizing", "Finalizing...")
-                             if self.state.get("recording_finalizing")
-                             else s["record_stop_short"]
-                             if self.state.get("recording")
-                             else s["record"])),
-                 ("convert", convert_label)),
-            )
-            # The widest caption each cell will ever show: Record turns into
-            # Stop and Finalizing, Convert gains a percentage - measured at
-            # their longest, the cells do not move when the state changes.
-            ik = SMALL_SIZE / float(FONT_SIZE)
-            icon_w = int(round(self._u(17) * ik)) + self._u(9)
-            longest = {
-                "record": (s["record"], s["record_stop_short"],
-                           s.get("record_finalizing", "Finalizing...")),
-                "convert": (f"{s.get('convert', 'Convert')} 100%",),
-            }
-            for row in rows:
-                needs = [max(self._small_font.size(str(t))[0]
-                             for t in longest.get(key, (label,)))
-                         + icon_w + self._u(16)
-                         for key, label in row]
-                if all(n <= inner_w // len(row) for n in needs):
-                    # Equal thirds whenever every caption fits one.
-                    widths = [inner_w // len(row)] * len(row)
-                else:
-                    # Otherwise each cell takes what its caption needs and
-                    # the rest is shared - the FG row's rule, for the FG
-                    # row's reason: ja "スクリーンショット" is 126 px in its
-                    # own face, and a third of the strip leaves 123.
-                    spare = max(0, inner_w - sum(needs)) // len(row)
-                    widths = [n + spare for n in needs]
-                widths[-1] = inner_w - sum(widths[:-1])
-                x = pad
-                for idx, ((key, label), cw) in enumerate(zip(row, widths)):
-                    # One strip, its cells side by side - the SOURCE control's
-                    # look, which is what the page already uses for things
-                    # that belong together (user, 20.09).
-                    last = idx == len(row) - 1
-                    items.append(Item("button", key,
-                                      pygame.Rect(x, cy, cw, act_h),
-                                      extra={"label": label,
-                                             # The 1c rule: each capture action
-                                             # carries a 1.4 px line icon.
-                                             "icon": key if key in
-                                             ("screenshot", "record",
-                                              "convert") else None,
-                                             "filled": False,
-                                             "pair": ("left" if idx == 0
-                                                      else "right" if last
-                                                      else "mid"),
-                                             "disabled": (key == "record" and
-                                                          bool(self.state.get(
-                                                              "recording_finalizing")))}))
-                    x += cw
-                cy += act_h + self._u(8)
+            # The strip under the quick panel's controls (3.0): the capture
+            # actions and the source - conversion moved to Media, the window
+            # picker took its cell: a game's window is switched far more often
+            # than a file is converted.
+            if quick:
+                cy += self._u(10)
+                source_label = (s.get("source_fullscreen_btn", "Whole screen")
+                                if in_window else
+                                s.get("source_window_btn", "Window..."))
+                rows = (
+                    (("screenshot", s["screenshot"]),
+                     ("record", (s.get("record_finalizing", "Finalizing...")
+                                 if self.state.get("recording_finalizing")
+                                 else s["record_stop_short"]
+                                 if self.state.get("recording")
+                                 else s["record"])),
+                     ("source_pick", source_label)),
+                )
+                # The widest caption each cell will ever show: Record turns into
+                # Stop and Finalizing, Convert gains a percentage - measured at
+                # their longest, the cells do not move when the state changes.
+                ik = SMALL_SIZE / float(FONT_SIZE)
+                icon_w = int(round(self._u(17) * ik)) + self._u(9)
+                longest = {
+                    "record": (s["record"], s["record_stop_short"],
+                               s.get("record_finalizing", "Finalizing...")),
+                    "source_pick": (s.get("source_fullscreen_btn", "Whole screen"),
+                                    s.get("source_window_btn", "Window...")),
+                }
+                for row in rows:
+                    needs = [max(self._small_font.size(str(t))[0]
+                                 for t in longest.get(key, (label,)))
+                             + icon_w + self._u(16)
+                             for key, label in row]
+                    if all(n <= inner_w // len(row) for n in needs):
+                        # Equal thirds whenever every caption fits one.
+                        widths = [inner_w // len(row)] * len(row)
+                    else:
+                        # Otherwise each cell takes what its caption needs and
+                        # the rest is shared - the FG row's rule, for the FG
+                        # row's reason: ja "スクリーンショット" is 126 px in its
+                        # own face, and a third of the strip leaves 123.
+                        spare = max(0, inner_w - sum(needs)) // len(row)
+                        widths = [n + spare for n in needs]
+                    widths[-1] = inner_w - sum(widths[:-1])
+                    x = pad
+                    for idx, ((key, label), cw) in enumerate(zip(row, widths)):
+                        # One strip, its cells side by side - the SOURCE control's
+                        # look, which is what the page already uses for things
+                        # that belong together (user, 20.09).
+                        last = idx == len(row) - 1
+                        items.append(Item("button", key,
+                                          pygame.Rect(x, cy, cw, act_h),
+                                          extra={"label": label,
+                                                 # The 1c rule: each capture action
+                                                 # carries a 1.4 px line icon.
+                                                 "icon": key if key in
+                                                 ("screenshot", "record")
+                                                 else None,
+                                                 "filled": False,
+                                                 "pair": ("left" if idx == 0
+                                                          else "right" if last
+                                                          else "mid"),
+                                                 "disabled": (key == "record" and
+                                                              bool(self.state.get(
+                                                                  "recording_finalizing")))}))
+                        x += cw
+                    cy += act_h + self._u(8)
+
+        # The settings window's side column (3.0): the group titles and one
+        # row per section. Built last so no section measures it as content,
+        # and pinned to the panel (see the move below): it does not scroll.
+        self._nav_groups_rel: list[tuple[str, pygame.Rect]] = []
+        if side_w:
+            row_h = self._u(30)
+            head_h = self._u(SMALL_SIZE) + self._u(8)
+            ny = self._u(TITLE_H) + self._u(SECTION_GAP)
+            nx = self._u(10)
+            nw = side_w - self._u(20)
+            for title_key, sections in SETTINGS_GROUPS:
+                self._nav_groups_rel.append(
+                    (s.get(title_key, title_key).upper(),
+                     pygame.Rect(self._u(PAD) - self._u(6), ny, nw, head_h)))
+                ny += head_h
+                for t in sections:
+                    items.append(Item("tab", t, pygame.Rect(nx, ny, nw, row_h),
+                                      extra={"label": s.get(f"nav_{t}", t),
+                                             "active": t == self.settings_tab,
+                                             "nav": True}))
+                    ny += row_h + self._u(2)
+                ny += self._u(10)
+            # The panel is at least as tall as the column: the content (with
+            # the footer that follows) is padded out to the column's bottom.
+            cy = max(cy, ny - self._u(6) - self._u(14) - self._u(ACTION_H)
+                     - self._u(PAD))
 
         # The footer: actions with the hotkey printed underneath. "Collapse"
         # and "Exit" used to look equally harmless, even though one hides the
@@ -2493,15 +2614,25 @@ class OverlayMenu:
                                   pygame.Rect(pad, cy, inner_w, act_h),
                                   extra={"label": s["back"],
                                          "filled": False}))
-            cy += act_h + pad
+            cy += act_h + self._u(PAD)
         else:
             # The name and nothing else, centred: the key and the
             # explanation under it turned one button into a paragraph.
+            # 3.0: the way into the settings window, and Quit beside it -
+            # half the width it had: unloading the program is not the panel's
+            # main action and should not be its largest button.
+            bgap = self._u(BTN_GAP)
+            bw = (inner_w - bgap) // 2
+            items.append(Item("action", "all_settings",
+                              pygame.Rect(pad, cy, bw, act_h),
+                              extra={"label": s.get("all_settings", "All settings"),
+                                     "filled": False}))
             items.append(Item("action", "exit",
-                              pygame.Rect(pad, cy, inner_w, act_h),
-                              extra={"label": s["exit_full"], "danger": True,
+                              pygame.Rect(pad + bw + bgap, cy, inner_w - bw - bgap,
+                                          act_h),
+                              extra={"label": s.get("exit", "Quit"), "danger": True,
                                      "square": True, "square_danger": True}))
-            cy += act_h + pad
+            cy += act_h + self._u(PAD)
 
         # The state of every row that draws a square. Decided HERE, where the
         # state payload is, and never in a drawer: a drawer that re-derives a
@@ -2537,6 +2668,8 @@ class OverlayMenu:
         # We never stretch past the content: empty space at the bottom looks
         # broken, not spacious.
         h = content_h if self.user_height is None else int(self.user_height)
+        if self.page == "settings" and self.user_height is None:
+            h = min(h, max(getattr(self, "_settings_content_h", 0), min_h))
         h = max(min(h, content_h, max(0, screen_h - self._u(40))), min(min_h, content_h))
         self.content_height = content_h
         self._max_scroll = max(0, content_h - h)
@@ -2574,6 +2707,9 @@ class OverlayMenu:
         self._hint_rect = self._hint_rel.move(x, sy)
         self._rule_rect = self._rule_rel.move(x, sy)
         self._section_rects = [(t, r.move(x, sy)) for t, r in self._sections]
+        self._nav_group_rects = [(t, r.move(x, y)) for t, r in self._nav_groups_rel]
+        self._side_rect = (pygame.Rect(x, y, side_w, h) if side_w
+                           else pygame.Rect(0, 0, 0, 0))
         # The segment groups travel with the panel too. Without this their
         # frames stayed at the content origin while their cells moved with the
         # items - the group's border and dividers drawn a panel-width to the
@@ -2598,14 +2734,15 @@ class OverlayMenu:
             # The header icons are pinned to the panel, not to the content:
             # they sit above the scroll area and used to travel with it under
             # the title bar.
-            it.rect = it.rect.move(x, y if it.kind == "icon" else sy)
+            pinned = it.kind == "icon" or bool(it.extra.get("nav"))
+            it.rect = it.rect.move(x, y if pinned else sy)
             # The control's own hit zone travels with the row: without this
             # a scrolled control kept its unscrolled zone and clicks landed
             # on the wrong row (or nowhere). extra["hit"] is built in
             # content coordinates, like it.rect was before this move.
             zone = it.extra.get("hit")
             if zone is not None:
-                it.extra["hit"] = zone.move(x, y if it.kind == "icon" else sy)
+                it.extra["hit"] = zone.move(x, y if pinned else sy)
             if it.kind == "choice":
                 # The select field is computed here rather than at draw time:
                 # the layout of an expanded list is built before the first
@@ -2733,6 +2870,8 @@ class OverlayMenu:
             path = getattr(event, "file", None)
             if path:
                 if self.page != "convert":
+                    if self.page in ("main", "settings"):
+                        self._return_page = self.page
                     self.page = "convert"
                     self.scroll = 0
                     self.capturing = None
@@ -3050,8 +3189,15 @@ class OverlayMenu:
         (the window-mode exit), "Exit" unloads the program - which is why
         they are different actions with different captions rather than a
         single cross."""
+        if key == "all_settings":
+            return self._icon_click("gear")
         if key == "back":
-            self.page = "main"
+            # The window list and the conversion page go back to where they
+            # were opened from: the quick panel or the settings window.
+            back_to = (self._return_page
+                       if self.page in ("windows", "convert") else "main")
+            self._return_page = "main"
+            self.page = back_to
             self.scroll = 0
             self.capturing = None
             self.hover_window = None
@@ -3062,6 +3208,29 @@ class OverlayMenu:
             # button: re-read without losing your place.
             return [("refresh_windows", None)]
         return [("button", key)]
+
+    def _chips(self, items: list, s: dict, pad: int, inner_w: int, y: int,
+               current: str, profiles: list) -> None:
+        """The quick panel's profiles: one chip each, wrapped into rows.
+
+        The chosen one is filled. The last chip, "+", saves the current
+        picture as a new preset - the same action as "Save preset"."""
+        h = self._u(CTRL_H)
+        gap = self._u(6)
+        x = pad
+        for name in list(profiles) + [None]:
+            label = "+" if name is None else str(name)
+            cw = min(inner_w, self._small_font.size(label)[0] + self._u(24))
+            if x > pad and x + cw > pad + inner_w:
+                x = pad
+                y += h + gap
+            key = "save_preset" if name is None else f"profile_pick:{name}"
+            items.append(Item("button", key, pygame.Rect(x, y, cw, h),
+                              extra={"label": label, "small": True,
+                                     "chip": True,
+                                     "filled": name is not None
+                                     and str(name) == current}))
+            x += cw + gap
 
     def _profile_modified(self) -> bool:
         """Do the live values still match the profile they came from?
@@ -3102,7 +3271,17 @@ class OverlayMenu:
         """A plain button. The windows button opens the window list page,
         the fullscreen button returns the capture to the whole screen (the
         window-mode exit, same as the Num5 hotkey)."""
+        if key.startswith("profile_pick:"):
+            return [("profile", key.split(":", 1)[1])]
+        if key == "source_pick":
+            # Back to the whole screen when a window is processed, the window
+            # list otherwise - the two halves of the old source switch.
+            if self.state.get("window_mode"):
+                return [("button", "window_mode")]
+            key = "windows"
         if key in ("windows", "convert"):
+            self._return_page = self.page if self.page in ("main", "settings") \
+                else "main"
             # Both open a page of their own (the window list; the conversion
             # queue), and navigation is the menu's business, not main's.
             self.page = key
@@ -3243,6 +3422,8 @@ class OverlayMenu:
             # The same two commands the Actions buttons sent: back to the
             # whole screen, or the window list page.
             if value == "window":
+                self._return_page = self.page if self.page in ("main", "settings") \
+                    else "main"
                 self.page = "windows"
                 self.scroll = 0
                 self.capturing = None
@@ -3426,6 +3607,13 @@ class OverlayMenu:
         r = self.panel_rect
 
         pygame.draw.rect(surface, _rgb(self.c["bg"]), r, border_radius=self._u(RADIUS))
+        side = getattr(self, "_side_rect", None)
+        if self.page == "settings" and side is not None and side.w:
+            # The settings window's side column: a surface band down the
+            # panel's left edge, the title and the sections on it.
+            pygame.draw.rect(surface, _rgb(self.c["surface"]), side,
+                             border_top_left_radius=self._u(RADIUS),
+                             border_bottom_left_radius=self._u(RADIUS))
         pygame.draw.rect(surface, _rgb(self.c["border"]), r, self._u(1),
                          border_radius=self._u(RADIUS))
 
@@ -3467,6 +3655,11 @@ class OverlayMenu:
         if self.page == "main":
             self._draw_stats(surface, s)
         self._draw_sections(surface)
+        if self.page == "settings":
+            for title_text, rect in getattr(self, "_nav_group_rects", ()):
+                img = self._clip(self._small_font, title_text,
+                                 _rgb(self.c["muted"]), rect.w)
+                surface.blit(img, (rect.x, rect.y))
         self._draw_rules(surface, s)
         # The resize corner: three short strokes, as resize handles usually go
         g = self._grip
@@ -4504,6 +4697,27 @@ class OverlayMenu:
         rect = item.rect
         active = bool(item.extra.get("active"))
         hot = self.hover == f"tab:{item.key}"
+        if item.extra.get("nav"):
+            # A row of the settings window's side column: left-aligned, the
+            # active one on the panel's own background (it reads as the page
+            # it opens) with an accent bar at its edge; hover only lights the
+            # text. The border tone was tried for the band - on the light
+            # theme it is dark enough to swallow the dark caption.
+            if active:
+                pygame.draw.rect(surface, _rgb(self.c["bg"]), rect,
+                                 border_radius=self._u(5))
+            if active:
+                pygame.draw.rect(surface, _rgb(self.c["accent"]),
+                                 pygame.Rect(rect.x, rect.y, max(2, self._u(3)),
+                                             rect.h))
+            img = self._clip(self._small_font, str(item.extra.get("label", "")),
+                             _rgb(self.c["text"] if active
+                                  else self.c["accent"] if hot
+                                  else self.c["muted"]),
+                             rect.w - self._u(20))
+            surface.blit(img, (rect.x + self._u(14),
+                               rect.centery - img.get_height() // 2))
+            return
         if active:
             pygame.draw.rect(surface, _rgb(self.c["surface"]), rect)
         elif hot:
@@ -4540,12 +4754,12 @@ class OverlayMenu:
             shift = self._u(7) + self._u(10) if item.extra.get("square") else 0
             if item.extra.get("square"):
                 self._draw_state_square(
-                    surface, self.panel_rect.x + self._u(PAD),
+                    surface, self.panel_rect.x + self._u(PAD) + getattr(self, "_side_w", 0),
                     item.rect.centery,
                     filled=bool(item.extra.get("state_filled")))
             img = self._clip(self._font, label, _rgb(self.c["muted"]),
                              item.rect.w - shift)
-            surface.blit(img, (self.panel_rect.x + self._u(PAD) + shift,
+            surface.blit(img, (self.panel_rect.x + self._u(PAD) + getattr(self, "_side_w", 0) + shift,
                                item.rect.centery - img.get_height() // 2))
         pygame.draw.rect(surface, _rgb(self.c["surface"]), item.rect,
                          border_radius=self._u(RADIUS // 2))
@@ -5139,13 +5353,17 @@ class OverlayMenu:
             surface.blit(label, (item.rect.centerx - label.get_width() // 2,
                                  item.rect.centery - label.get_height() // 2))
             return
+        # A chip (the quick panel's profiles) is a pill; any other button a
+        # slightly rounded box.
+        corner = (item.rect.h // 2 if item.extra.get("chip")
+                  else self._u(RADIUS // 2))
         pygame.draw.rect(surface,
                          _rgb(self.c["accent"] if filled else self.c["surface"]),
-                         item.rect, border_radius=self._u(RADIUS // 2))
+                         item.rect, border_radius=corner)
         pygame.draw.rect(surface,
                          _rgb(self.c["accent"] if (hot and not disabled) or filled
                               else self.c["border"]),
-                         item.rect, self._u(1), border_radius=self._u(RADIUS // 2))
+                         item.rect, self._u(1), border_radius=corner)
         # The line icon (Screenshot, Record) leads the caption and the two are
         # centred as ONE group: the icon is measured with the caption, or it
         # pushes the caption off the button's centre. `_draw_action` has the same

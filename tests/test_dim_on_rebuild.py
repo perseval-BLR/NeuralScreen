@@ -58,12 +58,12 @@ def main() -> int:
 
     menu = disp.menu
     menu.visible = True
-    menu.page, menu.settings_tab = "settings", "app"
+    menu.page, menu.settings_tab = "settings", "advanced"
     menu.set_state({"dim_on_rebuild": True})
     menu.layout(1920, 1080)
     sw = next((i for i in menu.items if i.kind == "toggle" and i.key == "dim_on_rebuild"), None)
     if sw is None or menu._activate_item(sw) != [("toggle", "dim_on_rebuild")]:
-        failures.append("the Program tab has no dim-while-rebuilding switch")
+        failures.append("Settings -> Advanced has no dim-while-rebuilding switch")
 
     st = types.SimpleNamespace(cfg={}, display=disp)
     disp.dim_on_rebuild = True

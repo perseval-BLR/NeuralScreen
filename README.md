@@ -23,7 +23,7 @@ same neural network that DLSS 5 games use, and comes back sharper.
 <tr><td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-settings.png" alt="Settings" width="400"></td><td><img src="https://raw.githubusercontent.com/perseval-BLR/NeuralScreen/main/docs/screenshot-windows.png" alt="Window list" width="400"></td></tr>
 </table>
 
-*One menu inside the overlay, in light and dark themes; the settings page; the
+*The quick panel inside the overlay, in light and dark themes; the settings window; the
 window list - and the **Before / after wipe** slider that splits the screen.*
 
 ## What you need
@@ -78,7 +78,7 @@ the menu. The hotkeys are on the numpad, so **Num Lock has to be on**.
 | **Num5** | capture the window under the cursor |
 | **Ctrl+Alt+Q** | quit — works even when the program hangs |
 
-Every key can be reassigned in the menu, under the sliders icon. While the
+Every key can be reassigned in Settings → Keys. While the
 menu is open it takes the mouse and keyboard, so it works on top of a game;
 closed, clicks go straight through it.
 
@@ -89,13 +89,13 @@ and **Window mode**, which opens the list of windows (hovering a row highlights
 the window); **Num5** takes the window under the pointer. The overlay follows
 the window; resizing it, or picking another window on the same monitor while
 nothing records, reconfigures the worker in place, with no black moment, and
-**Follow the focused window** (Settings → Capture) does that for the window
+**Follow the focused window** (Settings → Source) does that for the window
 that keeps the focus 2.5 s. Minimising the window pauses processing.
 
 ## The menu
 
-Four tiles on top (NR, FG, Boost, Camera), the profile, then fold-outs: Network,
-Fine tuning, Camera, Colour, Source and comparison. The bar icon folds the panel
+A quick panel: NR, FG and Camera tiles, the profiles as chips (**+** saves one), the strength, the FG step while FG is on,
+Screenshot / Record / Window, and **All settings** - a window with the sections below. The bar icon folds the panel
 into a bar at the top that stays over a game. The dot is green while NR runs.
 
 - **Source** — the whole screen or one window, and which window.
@@ -132,10 +132,9 @@ into a bar at the top that stays over a game. The dot is green while NR runs.
   flips back off with a short notice** — no silent ON. Validated on RTX
   50-series; adapters beyond it are unconfirmed.
 
-Behind the sliders icon: monitor/GPU, HDR, media folders, file conversion,
-Spout2, the recording indicator, an on-screen frame counter, tray options, key
-assignments, keyboard navigation, **Notifications**, **Process priority**,
-**Scale**, theme and **12** languages. The frame limit is under **Network**.
+The window's other sections: **Smoothness** (FG, frame limit), **Fine tuning** (model, NR preset, Boost, NR passes), **Source**
+(monitor/GPU, HDR), **Media** (screenshots, recording, Spout2, frame counter, file conversion), **Keys**, **General** (tray, **Scale**,
+theme, **12** languages, **Notifications**, the author's YouTube and Boosty) and **Advanced** (**Process priority**, diagnostics).
 
 ## NR runtimes
 
@@ -186,7 +185,7 @@ settings — it is experimental; see [HDR setup](https://github.com/perseval-BLR
 ## Known limitations
 
 - **True fullscreen games** cannot have an overlay drawn over them — borderless or windowed only.
-- **HDR displays:** experimental, and off until you turn on **HDR compatibility** (settings, CAPTURE). Recording and Spout exports stay SDR. See [HDR setup and limitations](https://github.com/perseval-BLR/NeuralScreen/blob/main/docs/HDR.md).
+- **HDR displays:** experimental, and off until you turn on **HDR compatibility** (Settings → Source). Recording and Spout exports stay SDR. See [HDR setup and limitations](https://github.com/perseval-BLR/NeuralScreen/blob/main/docs/HDR.md).
 - **Windows 10 and multi-GPU systems are experimental** — adapter/output selection is covered by regression tests, but not by local multi-GPU hardware.
 - **A rotated display:** 180° is turned back over on capture; 90° and 270° are not handled yet and come out with the sides swapped.
 - **Pipeline latency** is 25–30 ms (10-15ms with Boost Mode) — fine interactively, not competitively; **processing resolution is capped at 2560×1440**, output is always your full native resolution.

@@ -275,7 +275,7 @@ def check_renders(failures: list) -> None:
     for lang in sorted(STRINGS):
         menu.lang = lang
         menu.page = "settings"          # the Program page
-        menu.settings_tab = "app"       # the Behaviour section lives here
+        menu.settings_tab = "advanced"  # 3.0: the Performance section lives here
         payload = settings_io._menu_layout_payload(
             base, settings_io.resolve_params(base), 0, lang, 1.0, 0.0,
             False, True, menu)

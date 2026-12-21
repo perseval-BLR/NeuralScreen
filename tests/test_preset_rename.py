@@ -40,10 +40,10 @@ def _menu(lang="en", **state):
     import overlay_ui as ui
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page = "main"
+    # 3.0: the presets live in the settings window's Picture section.
+    menu.page, menu.settings_tab = "settings", "picture"
     menu.set_state(dict({"nr": True, "gpu_ok": True, "profiles": ["Natural", "Preset 1"],
                          "lang": lang}, **state))
-    menu.folds.add("tune")          # the presets live in the "Fine tuning" block
     menu.layout(1920, 1080)
     return menu
 
