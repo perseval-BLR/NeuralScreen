@@ -243,8 +243,10 @@ def main() -> int:
                             "settings window went to the quick panel")
     # Every section starts level with the side column - the sections laid
     # out hidden before it once left 60 px of air on top (seen live, 22.12).
+    # As in the program: the quick panel is laid out first, then the window.
     menu = build()
     for tab in overlay_ui.SETTINGS_TABS:
+        controls(menu, "main")
         controls(menu, "settings", tab)
         first = min(r.y for _t, r in menu._section_rects)
         column = menu._nav_group_rects[0][1].y

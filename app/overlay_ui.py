@@ -1322,7 +1322,10 @@ class OverlayMenu:
             # top of the status line.
             bottom = max((it.rect.bottom for it in items
                           if it.kind != "icon"), default=None)
-            if bottom is None and self._stats_rel.h:
+            # Only on the main page: the rect survives a page change, and on
+            # the settings window a stale status line pushed every section
+            # 60 px down (seen live, 22.12).
+            if bottom is None and self._stats_rel.h and self.page == "main":
                 # Nothing laid out yet on the main page: the status line is what
                 # the first title follows.
                 bottom = self._stats_rel.bottom
