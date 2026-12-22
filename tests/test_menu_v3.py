@@ -265,6 +265,45 @@ def main() -> int:
                 if k[0] not in ("icon", "tab", "action")]
         if len(rows) < 5:
             failures.append(f"the {tab} section holds only {len(rows)} controls")
+    # Code review, 22.12. (a) A long section keeps its scroll: measuring
+    # the other sections reset it to 0 on every layout.
+    menu = build()
+    controls(menu, "settings", "tune", size=(1920, 1080))
+    if menu._max_scroll <= 0:
+        failures.append("Fine tuning with the NR passes does not scroll at 1080p "
+                        "- this check no longer covers its case")
+    else:
+        menu.scroll = menu._max_scroll
+        menu.layout(1920, 1080)
+        if menu.scroll != menu._max_scroll:
+            failures.append(f"Fine tuning's scroll was reset to {menu.scroll}")
+    # (b) Tab walks the side column as one block, not row by row with the
+    #     content.
+    keys = [i.extra.get("nav", False) for i in menu._focusables()
+            if i.kind != "icon"]
+    first, last = keys.index(True), len(keys) - 1 - keys[::-1].index(True)
+    if not all(keys[first:last + 1]):
+        failures.append("Tab interleaves the side column with the content")
+    # (c) A panel dragged short still shows the whole column.
+    menu = build()
+    menu.user_height = 200
+    controls(menu, "settings", "picture")
+    hidden = [i.key for i in menu.items if i.extra.get("nav")
+              and not menu._viewport.contains(i.rect)]
+    if hidden:
+        failures.append(f"a short panel cuts the column off: {hidden}")
+    # (d) The captured-window row opens the list, and Back returns to the
+    #     settings window it was opened from.
+    menu = build()
+    controls(menu, "settings", "source")
+    row = find(menu, "info", "source_now")
+    menu._activate_item(row)
+    if menu.page == "windows":
+        menu.layout(3840, 2160)
+        click(menu, find(menu, "action", "back"))
+    if menu.page != "settings":
+        failures.append(f"Back from the list opened by the window row went to "
+                        f"{menu.page!r}")
     narrow = build()
     keys = controls(narrow, "settings", "media", size=(620, 1400))
     if any(i.extra.get("nav") for i in narrow.items) or \

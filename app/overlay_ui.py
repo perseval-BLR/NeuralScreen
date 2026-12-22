@@ -1079,6 +1079,8 @@ class OverlayMenu:
             if value is not None:
                 out.extend(self._pick(item.key, value))
         elif item.kind == "info" and item.key == "source_now":
+            self._return_page = self.page if self.page in ("main", "settings") \
+                else "main"
             self.page = "windows"
             self.scroll = 0
             self.capturing = None
