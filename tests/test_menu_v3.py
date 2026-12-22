@@ -241,6 +241,16 @@ def main() -> int:
         if menu.page != "settings":
             failures.append("Back from the window list opened from the "
                             "settings window went to the quick panel")
+    # Every section starts level with the side column - the sections laid
+    # out hidden before it once left 60 px of air on top (seen live, 22.12).
+    menu = build()
+    for tab in overlay_ui.SETTINGS_TABS:
+        controls(menu, "settings", tab)
+        first = min(r.y for _t, r in menu._section_rects)
+        column = menu._nav_group_rects[0][1].y
+        if abs(first - column) > menu._u(12):
+            failures.append(f"{tab}: the first section starts {first - column} px "
+                            f"below the side column")
     narrow = build()
     keys = controls(narrow, "settings", "media", size=(620, 1400))
     if any(i.extra.get("nav") for i in narrow.items) or \
@@ -258,6 +268,12 @@ def main() -> int:
         elif click(menu, button) != [("button", key)]:
             failures.append(f"the {key} button sent the wrong command")
             controls(menu, "settings", "general")
+    # The channel's own label is the handle alone; the button says YouTube.
+    menu = build(channel="@perseval_BLR")
+    controls(menu, "settings", "general")
+    label = str(find(menu, "button", "channel").extra.get("label"))
+    if "YouTube" not in label or "@perseval_BLR" not in label:
+        failures.append(f"the channel button reads {label!r}")
     opened = []
     real_open = commands.webbrowser.open
     commands.webbrowser.open = lambda url, *a, **k: opened.append(url)

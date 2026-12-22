@@ -1323,6 +1323,11 @@ class OverlayMenu:
                 bottom = self._stats_rel.bottom
             if bottom is not None:
                 cy = bottom + self._u(SECTION_TOP_GAP)
+            elif self.page == "settings":
+                # The first section of the window's current one starts under
+                # the title, level with the side column: the sections laid out
+                # hidden before it leave stray air in `cy` (seen live, 22.12).
+                cy = self._u(TITLE_H) + self._u(SECTION_GAP) + self._u(6)
             else:
                 cy += self._u(6)
             self._sections.append((title, pygame.Rect(pad, cy, inner_w, sec_h)))
@@ -2107,7 +2112,12 @@ class OverlayMenu:
             # label used to sit alone under "about".
             section(s.get("sec_links", "Author and support"), "general")
             if show:
-                links = (("channel", channel or s.get("link_youtube", "YouTube")),
+                # The channel label is the handle alone ("@perseval_BLR"),
+                # which does not say where it leads (seen live, 22.12).
+                youtube = s.get("link_youtube", "YouTube")
+                links = (("channel", f"{youtube} {channel}".strip()
+                          if channel and youtube not in channel else
+                          channel or youtube),
                          ("github", s.get("link_github", "GitHub")),
                          ("boosty_donate", s.get("link_boosty_donate",
                                                  "Buy me a coffee (Boosty)")),
