@@ -955,6 +955,11 @@ class OverlayMenu:
         def order(item: Item) -> tuple:
             if item.kind == "icon":
                 return 0, item.rect.left, item.rect.top, item.key
+            if item.extra.get("nav"):
+                # The settings window's side column is pinned and is one
+                # list: walked as a block, top to bottom, before the content
+                # - sorted with the content it interleaved row by row.
+                return 0.5, item.rect.top, item.rect.left, item.key
             return 1, item.rect.top + self.scroll, item.rect.left, item.key
         return sorted(controls, key=order)
 
