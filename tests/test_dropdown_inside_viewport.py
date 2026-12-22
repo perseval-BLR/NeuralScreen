@@ -38,7 +38,11 @@ import fonts  # noqa: E402
 from display import ui_scale_for  # noqa: E402
 from overlay_ui import OverlayMenu  # noqa: E402
 
-SCREEN = (1920, 1080)
+# 3.0: a screen too narrow for the settings window's side column. With the
+# column the panel is never shorter than it (the column does not scroll), so
+# the short panels below - the case this test exists for - only exist on the
+# compact window, where the sections are a drop-down.
+SCREEN = (620, 1080)
 # The reported case: short enough that the list flips up and its top rows
 # used to land in the title bar. 400/450 keep it opening down - both are
 # checked so the fix cannot simply always open down.

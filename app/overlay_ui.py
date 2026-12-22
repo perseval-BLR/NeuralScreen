@@ -2577,6 +2577,7 @@ class OverlayMenu:
         # row per section. Built last so no section measures it as content,
         # and pinned to the panel (see the move below): it does not scroll.
         self._nav_groups_rel: list[tuple[str, pygame.Rect]] = []
+        self._nav_bottom = 0
         if side_w:
             row_h = self._u(30)
             head_h = self._u(SMALL_SIZE) + self._u(14)
@@ -2595,6 +2596,7 @@ class OverlayMenu:
                                              "nav": True}))
                     ny += row_h + self._u(2)
                 ny += self._u(10)
+            self._nav_bottom = ny
             # The panel is at least as tall as the column: the content (with
             # the footer that follows) is padded out to the column's bottom.
             cy = max(cy, ny - self._u(6) - self._u(14) - self._u(ACTION_H)
@@ -2702,6 +2704,12 @@ class OverlayMenu:
         if self.page == "settings" and self.user_height is None:
             h = min(h, max(getattr(self, "_settings_content_h", 0), min_h))
         h = max(min(h, content_h, max(0, screen_h - self._u(40))), min(min_h, content_h))
+        if self.page == "settings" and self._nav_bottom:
+            # The side column does not scroll: a panel dragged shorter than it
+            # hid its last rows where nothing could reach them (code review,
+            # 22.12). The screen is still the hard limit.
+            h = max(h, min(self._nav_bottom, content_h,
+                           max(0, screen_h - self._u(40))))
         self.content_height = content_h
         self._max_scroll = max(0, content_h - h)
         self.scroll = min(max(self.scroll, 0), self._max_scroll)
