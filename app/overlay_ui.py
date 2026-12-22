@@ -1184,6 +1184,10 @@ class OverlayMenu:
         if self.page == "settings" and not getattr(self, "_measuring", False):
             tallest = 0
             saved_tab = self.settings_tab
+            # The scroll too: each measuring pass clamps it to its own section,
+            # and the last one measured is short - Fine tuning could not be
+            # scrolled at all (code review, 22.12).
+            saved_scroll = self.scroll
             self._measuring = True
             try:
                 for tab in SETTINGS_TABS:
@@ -1193,6 +1197,7 @@ class OverlayMenu:
             finally:
                 self._measuring = False
                 self.settings_tab = saved_tab
+                self.scroll = saved_scroll
             self._settings_content_h = min(tallest, self._u(SETTINGS_MAX_H))
         s = STRINGS.get(self.lang, STRINGS["en"])
         w = self._u(PANEL_W)
