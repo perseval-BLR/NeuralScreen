@@ -79,11 +79,10 @@ def main() -> int:
     from i18n import STRINGS
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page = "main"
+    menu.page, menu.settings_tab = "settings", "tune"   # 3.0: Fine tuning
     menu.set_state({"nr": True, "gpu_ok": True, "profile": "Natural", "profiles": ["Natural"],
                     "nr_presets": False, "nr_runtime_version": "310.8.0.0",
                     "nr_runtime_misplaced": "libraries\\nvngx_dlssnr.dll"})
-    menu.folds = {"tune"}
     menu.layout(1920, 1080)
     note = next((i for i in menu.items if i.key == "nr_misplaced"), None)
     text = str(note.extra.get("text")) if note else ""

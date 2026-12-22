@@ -54,7 +54,7 @@ def main() -> int:
         import display as display_mod
         disp = display_mod.Display(640, 360)
         disp.menu.set_state({"screenshot_dir": r"C:\Shots"})
-        disp.menu.page = "settings"
+        disp.menu.page, disp.menu.settings_tab = "settings", "media"
         disp.menu.layout(640, 360)
         row = next((it for it in disp.menu.items
                     if it.key == "shot_dir_path"), None)

@@ -65,22 +65,21 @@ def main() -> int:
     import overlay_ui as ui
     menu = ui.OverlayMenu(1.0, lambda size, mono=False, bold=False: fonts.load(size, mono=mono))
     menu.visible = True
-    menu.page = "main"
+    menu.page, menu.settings_tab = "settings", "tune"   # 3.0: Fine tuning
     menu.set_state({"nr": True, "gpu_ok": True, "profile": "Natural",
                     "profiles": ["Natural"], "nr_preset": "default"})
-    menu.folds = {"tune"}
     menu.layout(1920, 1080)
     seg = next((i for i in menu.items if i.kind == "segmented" and i.key == "nr_preset"), None)
     if seg is None:
         failures.append("the Fine tuning block has no NR preset switch")
     elif menu._pick("nr_preset", "b") != [("nr_preset", "b")]:
         failures.append("picking B does not send it")
-    menu.folds = set()
+    menu.page = "main"
     menu.layout(1920, 1080)
     if any(i.key == "nr_preset" for i in menu.items):
-        failures.append("the NR preset switch shows with its block closed")
+        failures.append("the NR preset switch shows on the quick panel")
     # #179: a runtime with one model gets no switch - a line says what runs.
-    menu.folds = {"tune"}
+    menu.page = "settings"
     menu.set_state({"nr_presets": False, "nr_runtime_version": "310.8.0.0"})
     menu.layout(1920, 1080)
     row = next((i for i in menu.items if i.key == "nr_preset"), None)

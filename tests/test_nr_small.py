@@ -195,9 +195,9 @@ def check_menu(failures: list) -> None:
                         "params": {"intensity": 1.0, "local_tone": 1.0,
                                    "local_structure": 1.0, "skin_structure": 1.0}})
         menu.visible = True
-        # Redesign B (v2.6.0): the resolution lives in the Network block,
-        # Boost is a tile on the main page.
-        menu.folds = {"net"}
+        # 3.0: Boost is a switch in Settings -> Fine tuning, above the
+        # resolution it gates.
+        menu.page, menu.settings_tab = "settings", "tune"
         surf = pygame.Surface((1920, 1080))
         menu.draw(surf)
 
