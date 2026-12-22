@@ -206,7 +206,10 @@ STAT_PAD = 14
 RADIUS = 10
 #: Redesign B (v2.6.0): the main page's four state tiles, the fold-out headers
 #: and the collapsed bar (C) that replaced mini mode.
-TILE_H = 60
+#: A quick-panel tile: one row, the feature's name and its state side by
+#: side (3.0). Two rows - the name on top, the state under it - spent half
+#: the tile on air (user, 22.12).
+TILE_H = 40
 FOLD_H = 42
 BAR_H = 48
 
@@ -5178,8 +5181,8 @@ class OverlayMenu:
 
         The border carries the state - accent while on - so the accent stays
         a signal of "active" and not decoration (the design brief's budget).
-        The full tile names the feature on top and its state below; the
-        bar's compact one is the name alone."""
+        The full tile is one row: the feature's name on the left, its state
+        on the right; the bar's compact one is the name alone."""
         on = item.value > 0.5
         hot = self.hover == f"tile:{item.key}"
         radius = self._u(8 if not item.extra.get("compact") else RADIUS // 2)
@@ -5201,14 +5204,17 @@ class OverlayMenu:
                                item.rect.centery - img.get_height() // 2))
             return
         inset = self._u(10)
-        cap = self._clip(self._small_font, label, _rgb(self.c["muted"]),
-                         item.rect.w - 2 * inset)
-        surface.blit(cap, (item.rect.x + inset, item.rect.y + self._u(8)))
-        value = self._clip(self._font, str(item.extra.get("value_text", "")),
-                           _rgb(self.c["text"] if on else self.c["muted"]),
-                           item.rect.w - 2 * inset)
-        surface.blit(value, (item.rect.x + inset,
-                             item.rect.bottom - self._u(8) - value.get_height()))
+        tone = _rgb(self.c["text"] if on else self.c["muted"])
+        # The state first, right-aligned: it is the shorter word and must not
+        # be cut; the name takes what is left.
+        value = self._clip(self._small_font, str(item.extra.get("value_text", "")),
+                           tone, (item.rect.w - 2 * inset) // 2)
+        surface.blit(value, (item.rect.right - inset - value.get_width(),
+                             item.rect.centery - value.get_height() // 2))
+        cap = self._clip(self._font, label, tone,
+                         item.rect.w - 3 * inset - value.get_width())
+        surface.blit(cap, (item.rect.x + inset,
+                           item.rect.centery - cap.get_height() // 2))
 
     def _draw_fold(self, surface, item: Item, s: dict) -> None:
         """A fold-out header: a hairline, the name, what it holds, a chevron."""

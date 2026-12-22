@@ -7,7 +7,8 @@ gone, so this pins, without launching anything:
 
 * every control the 2.7 menu had is reachable somewhere in the new one (the
   Boost tile became a switch in "Fine tuning", the folds became sections);
-* the quick panel: three tiles, the FG steps (with FG off too), the
+* the quick panel: three one-row tiles whose name and state fit in every
+  language, the FG steps (with FG off too), the
   profiles as chips (a chip picks the profile, "+" saves a preset), the
   window picker in the strip, and "All settings" opening the window;
 * the window: the side column switches sections and does not scroll with the
@@ -27,6 +28,7 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 sys.path.insert(0, str(BASE / "app"))
 import commands  # noqa: E402
+import fonts  # noqa: E402
 import overlay_ui  # noqa: E402
 import settings_io  # noqa: E402
 
@@ -183,6 +185,31 @@ def main() -> int:
     click(menu, find(menu, "action", "all_settings"))
     if menu.page != "settings":
         failures.append("'All settings' did not open the settings window")
+
+    # 2b. A tile is one row (3.0): the name and the state side by side, and
+    #     both fit uncut in every language, on and off.
+    from i18n import STRINGS
+    for lang in STRINGS:
+        for fg_on in (True, False):
+            menu = overlay_ui.OverlayMenu(
+                1.0, lambda size, mono=False, bold=False, L=lang:
+                fonts.load(size, mono=mono, bold=bold, lang=L))
+            menu.set_state(dict(STATE, lang=lang, frame_generation=fg_on,
+                                lens=not fg_on))
+            menu.visible = True
+            menu.lang = lang
+            controls(menu, "main")
+            for tile in (i for i in menu.items if i.kind == "tile"):
+                inset = menu._u(10)
+                need = (menu._font.size(str(tile.extra["label"]))[0]
+                        + menu._small_font.size(str(tile.extra["value_text"]))[0]
+                        + 3 * inset)
+                if need > tile.rect.w:
+                    failures.append(f"{lang}: the {tile.key} tile needs {need} px "
+                                    f"for {tile.extra['label']!r} + "
+                                    f"{tile.extra['value_text']!r}, has {tile.rect.w}")
+                if tile.rect.h > menu._u(overlay_ui.TILE_H):
+                    failures.append(f"{lang}: the {tile.key} tile is two rows tall")
 
     # 3. The window: navigation, pinned column, back target, narrow screen.
     menu = build()

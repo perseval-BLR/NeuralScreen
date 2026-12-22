@@ -35,7 +35,7 @@ Scope and honesty notes:
 * **3.0: a quick panel and a settings window.** The main page had grown to
   four tiles, a profile, five fold-outs and some fifty controls; it is now a
   quick panel with what is reached for during a game - NR, FG and Camera
-  tiles, the profiles as one-click chips (**+** saves a preset), the
+  tiles (one row each: the name and its state side by side), the profiles as one-click chips (**+** saves a preset), the
   strength, the FG step (shown while FG is on), Screenshot / Record / Window
   and **All settings**. Everything else lives in a settings window with a
   side column of ten sections: Picture, Colour, Smoothness, Fine tuning,
