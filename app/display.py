@@ -308,6 +308,22 @@ def elide_middle(font, text: str, max_w: int) -> str:
     return cut(lo)
 
 
+#: How long the frame loop sleeps between passes while no frame will come
+#: (NR off, the low-cost pause): long while the menu is left alone, short
+#: while something on it is being dragged (the title, a slider, an edge) -
+#: at 50 ms the menu redrew 20 times a second and a drag went in visible
+#: steps (user, 22.12). Hovering alone keeps the long pause: a pointer
+#: resting on the panel must not spin the loop.
+IDLE_PAUSE = 0.05
+IDLE_PAUSE_ACTIVE = 0.005
+
+
+def idle_pause(menu) -> float:
+    """The idle loop's sleep: short while something on the open menu is dragged."""
+    busy = bool(getattr(menu, "visible", False)) and bool(getattr(menu, "dragging", False))
+    return IDLE_PAUSE_ACTIVE if busy else IDLE_PAUSE
+
+
 def ui_scale_for(height: int) -> float:
     """Interface multiplier derived from the screen height.
 

@@ -132,7 +132,7 @@ import numpy as np
 import pygame  # HUD overlay on the recorded frame (image.frombuffer)
 
 from capture import ScreenCapture
-from display import Display
+from display import Display, idle_pause
 from motion_backend import MotionBackendStatus
 from i18n import STRINGS as UI_STRINGS
 
@@ -1026,12 +1026,12 @@ def main() -> int:
                         st.paused = True
                         st.worker_failed = True
                 _service_idle_overlay()
-                time.sleep(0.05)
+                time.sleep(idle_pause(st.display.menu))
                 continue
 
             if low_cost_off:
                 _service_idle_overlay()
-                time.sleep(0.05)
+                time.sleep(idle_pause(st.display.menu))
                 continue
 
             # Deferred apply (debounce + coalescing): the request lands once

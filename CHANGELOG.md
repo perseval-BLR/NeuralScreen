@@ -45,6 +45,11 @@ Scope and honesty notes:
   conversion moved to Media; on a screen too narrow for the column the
   sections are a drop-down. `tests/test_menu_v3.py` checks that every 2.7
   control is reachable in the new menu.
+* **The menu is dragged smoothly with NR off.** With nothing to process the
+  frame loop slept 50 ms between passes, so the panel redrew 20 times a
+  second and moving it by the title went in visible steps - worse than with
+  NR on. While something on the menu is dragged (the title, a slider, an
+  edge) the pause is 5 ms; a menu left alone keeps the long one.
 * **The collapsed bar is gone.** The quick panel is the short form now; the
   bar it replaced could be left on screen as a menu nobody could see with NR
   off (it came back collapsed from the saved config, and Num2 opened and
