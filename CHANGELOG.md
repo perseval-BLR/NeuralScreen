@@ -30,7 +30,7 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased (3.0.0)
+## v3.0.0 - 2026-12-22 - A quick panel and a settings window
 
 * **3.0: a quick panel and a settings window.** The main page had grown to
   four tiles, a profile, five fold-outs and some fifty controls; it is now a
