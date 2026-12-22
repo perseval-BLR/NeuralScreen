@@ -25,11 +25,11 @@
         "size": 2043
       },
       {
-        "git_blob": "3e526a48749a634867616fbb014ba7e51f5e2bf5",
+        "git_blob": "55e5823ec9122023684a333f8283ade3d021a8ca",
         "origin": "git",
         "path": "CHANGELOG.md",
-        "sha256": "586cdf659f260350a195c632bc1e867786a2895125cff145b98f5860a7a191ca",
-        "size": 137692
+        "sha256": "bdf888608593475610607abb111ccc8da25acff8cafca222b2ff74314d3113fa",
+        "size": 137699
       },
       {
         "git_blob": "17c7b971a45ca3eaa419765eba76d7d9f287b83c",
@@ -235,11 +235,11 @@
         "size": 31758
       },
       {
-        "git_blob": "3492a41b92be77f5a384860b85d2ef1664589cf9",
+        "git_blob": "53f0d6832af921cee46d077b87e580049eb27149",
         "origin": "git",
         "path": "app/i18n.py",
-        "sha256": "73cd0520a09f6a5b9f2ddf2905fcb7fcdf296a71be77baa1c8fb972ac2cff8f0",
-        "size": 248292
+        "sha256": "ebef0c111d6c6feca0a5451a33a5efc7ff9dc5bf2e99d81582509b9c01d4d0fa",
+        "size": 248006
       },
       {
         "git_blob": "60e3b086cb0ce5214a7a210204f102ba82cf704a",
@@ -263,11 +263,11 @@
         "size": 4747
       },
       {
-        "git_blob": "348948f9ca48724c781659fd7dfe785c973a95bc",
+        "git_blob": "49692b3a812b5cd5bdc3392a940a469cfa9dda91",
         "origin": "git",
         "path": "app/overlay_ui.py",
-        "sha256": "ddce1d714a5ce93757b57c5e46b8834c2a24b1b16a0ed753500346f6a5857044",
-        "size": 286389
+        "sha256": "5a3054c68a090cb2b5bb696384dfe6f370bdfd0844f14721a01c8d936d8d9c04",
+        "size": 287326
       },
       {
         "git_blob": "f730f4a157db5e946a5ea1ccbe7640331ffceccd",
@@ -8129,7 +8129,7 @@
         "size": 31968
       }
     ],
-    "tree_sha256": "9f7d350f82e09b1addedfefcd1576fce7f81ede81e566866a3f785f1172f0862"
+    "tree_sha256": "14bd33c7d996df472395c5e5d6afdf8663d092e0b18b45abc1b50a0178fb890c"
   },
   "product": "NeuralScreen",
   "runtime": {
@@ -14571,11 +14571,11 @@
       "size": 2043
     },
     {
-      "git_blob": "3e526a48749a634867616fbb014ba7e51f5e2bf5",
+      "git_blob": "55e5823ec9122023684a333f8283ade3d021a8ca",
       "path": "CHANGELOG.md",
       "role": "shipped-resource",
-      "sha256": "586cdf659f260350a195c632bc1e867786a2895125cff145b98f5860a7a191ca",
-      "size": 137692
+      "sha256": "bdf888608593475610607abb111ccc8da25acff8cafca222b2ff74314d3113fa",
+      "size": 137699
     },
     {
       "git_blob": "17c7b971a45ca3eaa419765eba76d7d9f287b83c",
@@ -14781,11 +14781,11 @@
       "size": 31758
     },
     {
-      "git_blob": "3492a41b92be77f5a384860b85d2ef1664589cf9",
+      "git_blob": "53f0d6832af921cee46d077b87e580049eb27149",
       "path": "app/i18n.py",
       "role": "shipped-resource",
-      "sha256": "73cd0520a09f6a5b9f2ddf2905fcb7fcdf296a71be77baa1c8fb972ac2cff8f0",
-      "size": 248292
+      "sha256": "ebef0c111d6c6feca0a5451a33a5efc7ff9dc5bf2e99d81582509b9c01d4d0fa",
+      "size": 248006
     },
     {
       "git_blob": "60e3b086cb0ce5214a7a210204f102ba82cf704a",
@@ -14809,11 +14809,11 @@
       "size": 4747
     },
     {
-      "git_blob": "348948f9ca48724c781659fd7dfe785c973a95bc",
+      "git_blob": "49692b3a812b5cd5bdc3392a940a469cfa9dda91",
       "path": "app/overlay_ui.py",
       "role": "shipped-resource",
-      "sha256": "ddce1d714a5ce93757b57c5e46b8834c2a24b1b16a0ed753500346f6a5857044",
-      "size": 286389
+      "sha256": "5a3054c68a090cb2b5bb696384dfe6f370bdfd0844f14721a01c8d936d8d9c04",
+      "size": 287326
     },
     {
       "git_blob": "f730f4a157db5e946a5ea1ccbe7640331ffceccd",
