@@ -483,11 +483,13 @@ def announce_byo_fallback(st, marker: Path | None = None) -> None:
                 print("[compat] the fallback to the bundled runtime was already "
                       "announced for this runtime and card")
                 return
-        except OSError:
+        except (OSError, ValueError):
+            # Absent, unreadable or not text (a corrupt or foreign file):
+            # treated as never announced - it must not stop the start-up.
             pass
         try:
             marker.write_text(key, encoding="utf-8")
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             print(f"[compat] could not remember the fallback announcement: {exc}")
     from i18n import STRINGS
     st.display.alert(STRINGS.get(st.lang, STRINGS["en"]).get(

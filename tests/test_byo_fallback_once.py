@@ -58,6 +58,15 @@ def main() -> int:
             failures.append("without a key the fallback went unsaid")
         if _start(marker, fallback=False):
             failures.append("a start without a fallback showed the message")
+        # A marker that is not text (corruption, a foreign file) is treated
+        # as never announced - it used to raise UnicodeDecodeError out of
+        # bring_up and stop the start-up (code review, 22.12).
+        marker.write_bytes(b"\xff\xfe\x00\x81 not utf-8")
+        try:
+            if len(_start(marker, key="k3")) != 1:
+                failures.append("a corrupt marker swallowed the announcement")
+        except Exception as exc:
+            failures.append(f"a corrupt marker stopped the start-up: {exc!r}")
     for line in failures:
         print("FAIL:", line)
     if not failures:
