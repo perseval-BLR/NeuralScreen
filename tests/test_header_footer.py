@@ -77,21 +77,10 @@ def main() -> int:
     keys = [i.key for i in icons]
     visual = list(reversed(keys))
     print(f"header icons (list {keys}, visual {visual})")
-    if visual != ["help", "gear", "mini", "min", "x"]:
-        failures.append(f"the header should be [help, gear, mini, min, x], "
+    # 3.0: no bar icon - the collapsed bar is gone with the quick panel.
+    if visual != ["help", "gear", "min", "x"]:
+        failures.append(f"the header should be [help, gear, min, x], "
                         f"got {visual}")
-
-    # The bar (v2.6.0, it replaced mini mode) has no header: its last two
-    # buttons are the way back to the panel and the collapse.
-    menu.mini = True
-    menu.layout(3840, 2160)
-    bar_visual = [i.key for i in sorted((i for i in menu.items if i.kind == "icon"),
-                                        key=lambda i: i.rect.x)]
-    print(f"bar buttons: {bar_visual}")
-    if bar_visual != ["mini", "min"]:
-        failures.append(f"the bar should end in [mini, min], got {bar_visual}")
-    menu.mini = False
-    menu.layout(3840, 2160)
 
     # 2. The min icon emits the close command (hide the menu).
     min_icon = next((i for i in icons if i.key == "min"), None)

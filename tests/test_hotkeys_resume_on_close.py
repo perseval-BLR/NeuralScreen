@@ -77,7 +77,7 @@ class _Display:
 
     def apply_menu_mode_input(self):
         # The real one: the panel takes input, the bar does not (v2.6.0).
-        self.set_menu_input(bool(self.menu.visible) and not self.menu.mini)
+        self.set_menu_input(bool(self.menu.visible))
 
     def refresh_colorkey(self):
         pass

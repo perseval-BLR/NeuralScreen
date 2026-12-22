@@ -45,6 +45,11 @@ Scope and honesty notes:
   conversion moved to Media; on a screen too narrow for the column the
   sections are a drop-down. `tests/test_menu_v3.py` checks that every 2.7
   control is reachable in the new menu.
+* **The collapsed bar is gone.** The quick panel is the short form now; the
+  bar it replaced could be left on screen as a menu nobody could see with NR
+  off (it came back collapsed from the saved config, and Num2 opened and
+  closed an invisible bar). Its icon, its input mode and its saved state are
+  removed, and a 2.7 config that saved the bar opens the quick panel.
 * **The author's links in the menu.** Settings -> General ends with YouTube,
   GitHub and the two Boosty pages the README's badges open.
 

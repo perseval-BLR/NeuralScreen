@@ -1548,17 +1548,6 @@ def apply_menu_action(st, action: tuple) -> None:
         if action[1] in THEME_NAMES:
             st.cfg["theme"] = action[1]
         print(f"[main] menu theme -> {action[1]}")
-    elif kind == "mini":
-        # Same reason as the theme above: the menu has applied it to
-        # itself, and st.cfg is what a rebuilt menu is restored from.
-        st.cfg["menu_mini"] = bool(action[1])
-        if st.display.menu.visible:
-            # The panel takes the keyboard, the bar never does: switching to
-            # the bar hands the keyboard back to whatever had it.
-            st.display.apply_menu_mode_input()
-            if action[1]:
-                _give_back_focus(st)
-        print(f"[main] menu -> {'bar' if action[1] else 'panel'}")
     elif kind == "folds":
         # The main page's open fold-outs (redesign B): the menu's own state,
         # kept so the panel opens the way it was left.

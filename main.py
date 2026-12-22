@@ -1690,7 +1690,6 @@ def main() -> int:
                 # the user drags it).
                 st.cfg["menu_offset"] = [int(st.display.menu.offset[0]),
                                       int(st.display.menu.offset[1])]
-                st.cfg["menu_bar_offset"] = [int(v) for v in st.display.menu.bar_offset]
                 st.cfg["menu_scale"] = round(st.display.menu.user_scale, 2)
                 st.cfg["menu_height"] = (None if st.display.menu.user_height is None
                                       else int(st.display.menu.user_height))

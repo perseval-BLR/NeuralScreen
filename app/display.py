@@ -574,12 +574,8 @@ class Display:
         #: off leaves the desktop visible while the pipeline restarts).
         self.dim_on_rebuild = True
         #: The checksum of the menu as last flipped, when the menu was all the
-        #: layer held: a menu left alone redraws at 10 Hz with the same pixels,
-        #: and the collapsed bar (redesign C) is on screen through a whole game.
+        #: layer held: a menu left alone redraws at 10 Hz with the same pixels.
         self._menu_sig = None
-        #: The bar's input: "none" (click-through) or "mouse" (the pointer is
-        #: over it - clicks are ours, the keyboard stays with the game).
-        self._bar_input = "none"
         # The z-order guard's decision log: signature of the last reported
         # state and when it was written. The guard runs every frame while the
         # menu is open, so an unthrottled line would drown the log; only a
@@ -898,41 +894,13 @@ class Display:
 
     # -- public API -------------------------------------------------------
 
-    def update_bar_input(self) -> None:
-        """While the menu is the collapsed bar: take the mouse only over it.
-
-        The open panel takes the mouse across the whole screen and the
-        keyboard with it (set_menu_input) - right for a settings panel, wrong
-        for a bar that stays up through a game. So the bar is click-through
-        except while the pointer is over it, and even then the window is not
-        activated: the game keeps the keyboard, and a click on the bar is the
-        only input it ever takes."""
-        menu = self.menu
-        if not (menu.visible and getattr(menu, "mini", False)
-                and menu.page == "main"):
-            if self._bar_input != "none":
-                self._bar_input = "none"
-            return
-        point = wintypes.POINT()
-        if not user32.GetCursorPos(ctypes.byref(point)):
-            return
-        ox, oy = getattr(self, "_origin", (0, 0))
-        over = menu.panel_rect.inflate(4, 4).collidepoint(point.x - ox,
-                                                          point.y - oy)
-        want = "mouse" if over or menu.dragging else "none"
-        if want != self._bar_input:
-            self._bar_input = want
-            self.set_menu_input(want == "mouse", activate=False)
 
     def apply_menu_mode_input(self) -> None:
-        """The input the menu takes in its current form, once it is up.
+        """The input the menu takes once it is up: the mouse and the keyboard.
 
-        The panel takes the mouse and the keyboard; the bar takes neither
-        until the pointer is over it (update_bar_input). Called when the menu
-        opens and when it switches between the two."""
-        self._bar_input = "none"
-        self.set_menu_input(bool(self.menu.visible)
-                            and not getattr(self.menu, "mini", False))
+        (3.0: the collapsed bar, which took neither until the pointer was
+        over it, is gone with the quick panel.)"""
+        self.set_menu_input(bool(self.menu.visible))
 
     def set_menu_input(self, enabled: bool, activate: bool = True) -> None:
         """Whether input should reach our layer (while the menu is open).
@@ -973,7 +941,7 @@ class Display:
         if enabled and activate:
             style &= ~(WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)
         elif enabled:
-            # The bar: clicks are ours, activation is not (update_bar_input).
+            # Clicks are ours, activation is not.
             style &= ~WS_EX_TRANSPARENT
             style |= WS_EX_NOACTIVATE
         else:
@@ -2227,7 +2195,6 @@ class Display:
             pygame.event.pump()
         except Exception:
             pass
-        self.update_bar_input()
         now = time.monotonic()
         alerts = len(self._alerts)
         # With the menu open the throttle is disabled - a slider under the

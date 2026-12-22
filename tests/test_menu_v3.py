@@ -211,6 +211,31 @@ def main() -> int:
                 if tile.rect.h > menu._u(overlay_ui.TILE_H):
                     failures.append(f"{lang}: the {tile.key} tile is two rows tall")
 
+    # 2c. No collapsed bar (user, 22.12): the header has no bar icon, and a
+    #     2.7 config that saved the bar opens the quick panel - with NR off
+    #     the bar was a menu nobody could see.
+    menu = build()
+    controls(menu, "main")
+    if find(menu, "icon", "mini") is not None:
+        failures.append("the quick panel still has the bar icon")
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "config.json"
+        path.write_bytes(json.dumps({"menu_mini": True,
+                                     "menu_bar_offset": [0, 0]}).encode())
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            cfg = settings_io.load_config(path)
+        menu = build()
+        settings_io.restore_menu_extras(menu, cfg)
+        controls(menu, "main")
+        if [i.key for i in menu.items if i.kind == "tile"] != \
+                ["nr", "frame_generation", "lens"]:
+            failures.append("a config that saved the bar did not open the quick panel")
+
     # 3. The window: navigation, pinned column, back target, narrow screen.
     menu = build()
     controls(menu, "settings", "picture")

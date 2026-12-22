@@ -204,8 +204,7 @@ ACTION_H = 36      # action/primary button: one line of text, the mockup's
                    # so 25 of those units held nothing.
 STAT_PAD = 14
 RADIUS = 10
-#: Redesign B (v2.6.0): the main page's four state tiles, the fold-out headers
-#: and the collapsed bar (C) that replaced mini mode.
+#: Redesign B (v2.6.0): the main page's state tiles and fold-out headers.
 #: A quick-panel tile: one row, the feature's name and its state side by
 #: side (3.0). Two rows - the name on top, the state under it - spent half
 #: the tile on air (user, 22.12).
@@ -393,13 +392,6 @@ class OverlayMenu:
         # Manual multiplier: needed before the fonts are created, they size
         # themselves through _u
         self.user_scale = 1.0
-        #: Collapsed to the bar (redesign C, v2.6.0): the main page becomes
-        #: one row at the top of the screen. The other pages are untouched.
-        #: Kept under its old name - `menu_mini` in the config - so a saved
-        #: "mini" layout comes back collapsed rather than lost.
-        self.mini = False
-        #: Where the bar sits, from the top centre of the screen.
-        self.bar_offset = [0, 0]
         #: The open fold-outs of the main page (redesign B).
         self.folds: set = set()
         self._load_font = font_loader
@@ -736,10 +728,6 @@ class OverlayMenu:
             return
         self.user_scale = value
         self._build_fonts()
-
-    def _bar_mode(self) -> bool:
-        """Collapsed to the bar (redesign C) - the main page only."""
-        return bool(self.mini) and self.page == "main"
 
     def toggle(self) -> bool:
         self.visible = not self.visible
@@ -1184,10 +1172,6 @@ class OverlayMenu:
         of the tallest tab's panel, on every tab).
         """
         self._layout_size = (int(screen_w), int(screen_h))
-        if self.mini and self.page == "main":
-            # Collapsed (redesign C): one row, laid out by its own method.
-            self._layout_bar(int(screen_w), int(screen_h))
-            return
         if self.page == "settings" and not getattr(self, "_measuring", False):
             tallest = 0
             saved_tab = self.settings_tab
@@ -1246,7 +1230,9 @@ class OverlayMenu:
         iw = self._u(ICON_W)
         igap = self._u(8)
         iy = self._u(TITLE_H) // 2 - iw // 2
-        order = (["help", "gear", "mini", "min", "x"]
+        # 3.0: no bar icon - the quick panel is the short form, and the bar
+        # it replaced could be left invisible with NR off (user, 22.12).
+        order = (["help", "gear", "min", "x"]
                  if self.page == "main"
                  else ["min", "x"] if self.page == "settings"
                  else [])  # the windows page: no header icons at all - the
@@ -3120,9 +3106,7 @@ class OverlayMenu:
                 self._resize_h_from = (event.pos[1], int(base))
                 return out
             if self._title_bar.collidepoint(event.pos):
-                # The bar keeps a position of its own: it lives at the top of
-                # the screen, the panel where the user put it.
-                base = self.bar_offset if self._bar_mode() else self.offset
+                base = self.offset
                 self._move_from = (event.pos, tuple(base))
                 self._capture_mouse(True)
                 return out
@@ -3155,10 +3139,7 @@ class OverlayMenu:
             start, base = self._move_from
             moved = [base[0] + event.pos[0] - start[0],
                      base[1] + event.pos[1] - start[1]]
-            if self._bar_mode():
-                self.bar_offset = moved
-            else:
-                self.offset = moved
+            self.offset = moved
         elif event.type == pygame.MOUSEMOTION and self._resize_from is not None:
             start, base = self._resize_from
             # Dragging right and down grows the panel. The step is chosen so
@@ -3186,15 +3167,9 @@ class OverlayMenu:
         return out
 
     def _icon_click(self, key: str) -> list[tuple]:
-        """The header: help, settings, mini mode, collapse, and back."""
+        """The header: help, settings, collapse, and the window's close."""
         if key == "help":
             return [("button", "github")]
-        if key == "mini":
-            # Collapse to the bar (redesign C), or open the panel from it.
-            self.mini = not self.mini
-            self.scroll = 0
-            self.open_choice = None
-            return [("mini", self.mini)]
         if key == "gear":
             self.page = "settings"
             self.scroll = 0
@@ -3641,9 +3616,6 @@ class OverlayMenu:
             return
         self.layout(surface.get_width(), surface.get_height())
         s = STRINGS.get(self.lang, STRINGS["en"])
-        if self.mini and self.page == "main":
-            self._draw_bar(surface, s)
-            return
         pad = self._u(PAD)
         r = self.panel_rect
 
@@ -4883,18 +4855,6 @@ class OverlayMenu:
             img = self._font.render("?", True, _rgb(col))
             surface.blit(img, (cx - img.get_width() // 2,
                                cy - img.get_height() // 2))
-        elif item.key == "mini":
-            # Two stacked bars, the lower one short: a full panel and the
-            # short one it becomes. Filled while mini mode is on, so the
-            # icon says which state you are in rather than what it does.
-            w1, w2, h = self._u(13), self._u(7), self._u(4)
-            top = pygame.Rect(cx - w1 // 2, cy - h - self._u(2), w1, h)
-            low = pygame.Rect(cx - w1 // 2, cy + self._u(2), w2, h)
-            fill = 0 if self.mini else max(1, self._u(1))
-            pygame.draw.rect(surface, _rgb(col), top, fill,
-                             border_radius=self._u(1))
-            pygame.draw.rect(surface, _rgb(col), low, fill,
-                             border_radius=self._u(1))
         elif item.key == "x":
             d = max(3, self._u(5))
             pygame.draw.line(surface, _rgb(col), (cx - d, cy - d),
@@ -5098,138 +5058,15 @@ class OverlayMenu:
 
     # -- redesign B / C (v2.6.0) ----------------------------------------------
 
-    def _layout_bar(self, screen_w: int, screen_h: int) -> None:
-        """The collapsed menu (redesign C): one row at the top of the screen.
-
-        It replaced mini mode, which kept a hand-picked subset of the panel's
-        rows: the bar holds the switches a game is played with - NR, FG and
-        its step, Boost, the camera - the two capture actions, and the way
-        back to the full panel. Nothing in it changes on its own (no live
-        rate), so the HUD layer under it is not redrawn while it is on screen
-        (#166: every redraw of that layer costs the compositor a frame).
-        """
-        s = STRINGS.get(self.lang, STRINGS["en"])
-        h = self._u(BAR_H)
-        edge = self._u(8)
-        gap = self._u(6)
-        btn_h = h - 2 * edge
-        handle_w = self._u(26)
-        fg = bool(self.state.get("frame_generation"))
-        multiplier = int(self.state.get("frame_multiplier", 2))
-        tiles = (("nr", "NR", bool(self.state.get("nr"))),
-                 ("frame_generation", f"FG ×{multiplier}" if fg else "FG", fg),
-                 ("boost", s["boost"], bool(self.state.get("nr_small"))),
-                 ("lens", s["lens"], bool(self.state.get("lens"))))
-        items: list[Item] = []
-        x = edge + handle_w + gap
-        for key, label, on in tiles:
-            tw = self._small_font.size(label)[0] + self._u(24)
-            items.append(Item("tile", key, pygame.Rect(x, edge, tw, btn_h),
-                              value=1.0 if on else 0.0,
-                              extra={"label": label, "compact": True}))
-            x += tw + gap
-        x += self._u(6)
-        for key in ("screenshot", "record"):
-            items.append(Item("button", key, pygame.Rect(x, edge, btn_h, btn_h),
-                              extra={"label": s["screenshot"] if key == "screenshot"
-                                     else s["record"],
-                                     "icon": key, "bar": True,
-                                     "disabled": key == "record" and bool(
-                                         self.state.get("recording_finalizing"))}))
-            x += btn_h + gap
-        x += self._u(6)
-        iw = btn_h
-        for key in ("mini", "min"):
-            items.append(Item("icon", key, pygame.Rect(x, edge, iw, iw)))
-            x += iw + gap
-        w = x - gap + edge
-        bx = (screen_w - w) // 2 + int(self.bar_offset[0])
-        by = self._u(12) + int(self.bar_offset[1])
-        bx = min(max(bx, 0), max(0, screen_w - w))
-        by = min(max(by, 0), max(0, screen_h - h))
-        for it in items:
-            it.rect = it.rect.move(bx, by)
-        self.panel_rect = pygame.Rect(bx, by, w, h)
-        # The handle is the drag zone, like the panel's title bar.
-        self._title_bar = pygame.Rect(bx, by, edge + handle_w, h)
-        self._grip = pygame.Rect(0, 0, 0, 0)
-        self._edge = pygame.Rect(0, 0, 0, 0)
-        self._viewport = pygame.Rect(self.panel_rect)
-        empty = pygame.Rect(0, 0, 0, 0)
-        self._stats_rect = self._stats_line1 = self._gpu_rect = empty
-        self._hint_rect = self._rule_rect = empty
-        self._sections, self._section_rects = [], []
-        self._segment_groups, self._segment_rects = [], []
-        self._scroll_track = self._scroll_thumb = empty
-        self.scroll = 0
-        self._max_scroll = 0
-        self.content_height = h
-        self.open_choice = None
-        self.options = []
-        self.items = items
-        if not getattr(self, "_measuring", False):
-            self._reconcile_focus()
-
-    def _draw_bar(self, surface, s: dict) -> None:
-        r = self.panel_rect
-        radius = self._u(RADIUS)
-        pygame.draw.rect(surface, _rgb(self.c["bg"]), r, border_radius=radius)
-        pygame.draw.rect(surface, _rgb(self.c["border"]), r, self._u(1),
-                         border_radius=radius)
-        # The handle: the processing dot over two short grip lines.
-        tb = self._title_bar
-        hot = self.hover == "title" or self._move_from is not None
-        dot = self.c["ok"] if self.state.get("nr") else self.c["muted"]
-        cx = tb.x + self._u(8) + self._u(13)
-        pygame.draw.circle(surface, _rgb(dot), (cx, tb.centery - self._u(6)),
-                           max(3, self._u(4)))
-        tone = self.c["accent"] if hot else self.c["border"]
-        for dy in (self._u(4), self._u(9)):
-            pygame.draw.line(surface, _rgb(tone),
-                             (cx - self._u(6), tb.centery + dy),
-                             (cx + self._u(6), tb.centery + dy),
-                             max(1, self._u(2)))
-        for item in self.items:
-            if item.kind == "tile":
-                self._draw_tile(surface, item, s)
-            elif item.kind == "button":
-                self._draw_bar_button(surface, item)
-            elif item.kind == "icon":
-                self._draw_icon(surface, item, s)
-        focused = self.focused_item
-        if focused is not None:
-            self._draw_focus_ring(surface, focused)
-
-    def _draw_bar_button(self, surface, item: Item) -> None:
-        """A square icon button of the bar (screenshot, record)."""
-        hot = self.hover == f"button:{item.key}"
-        disabled = bool(item.extra.get("disabled"))
-        radius = self._u(RADIUS // 2)
-        pygame.draw.rect(surface, _rgb(self.c["surface"]), item.rect,
-                         border_radius=radius)
-        pygame.draw.rect(surface, _rgb(self.c["accent"] if hot and not disabled
-                                       else self.c["border"]),
-                         item.rect, self._u(1), border_radius=radius)
-        name = str(item.extra.get("icon") or item.key)
-        if name == "record" and self.state.get("recording"):
-            # Recording: a filled square says "stop", like the panel's cell.
-            side = self._u(10)
-            pygame.draw.rect(surface, _rgb(self.c["danger"]),
-                             pygame.Rect(item.rect.centerx - side // 2,
-                                         item.rect.centery - side // 2, side, side))
-            return
-        self._action_icon(surface, name, item.rect.centerx, item.rect.centery)
-
     def _draw_tile(self, surface, item: Item, s: dict) -> None:
         """A state tile: a switch shown as what it is set to.
 
         The border carries the state - accent while on - so the accent stays
         a signal of "active" and not decoration (the design brief's budget).
-        The full tile is one row: the feature's name on the left, its state
-        on the right; the bar's compact one is the name alone."""
+        One row: the feature's name on the left, its state on the right."""
         on = item.value > 0.5
         hot = self.hover == f"tile:{item.key}"
-        radius = self._u(8 if not item.extra.get("compact") else RADIUS // 2)
+        radius = self._u(8)
         pygame.draw.rect(surface, _rgb(self.c["surface"]), item.rect,
                          border_radius=radius)
         border = (self.c["accent"] if on
@@ -5240,13 +5077,6 @@ class OverlayMenu:
             pygame.draw.rect(surface, _rgb(self.c["focus"]), item.rect,
                              max(1, self._u(2)), border_radius=radius)
         label = str(item.extra.get("label", item.key))
-        if item.extra.get("compact"):
-            img = self._clip(self._small_font, label,
-                             _rgb(self.c["text"] if on else self.c["muted"]),
-                             item.rect.w - self._u(8))
-            surface.blit(img, (item.rect.centerx - img.get_width() // 2,
-                               item.rect.centery - img.get_height() // 2))
-            return
         inset = self._u(10)
         tone = _rgb(self.c["text"] if on else self.c["muted"])
         # The state first, right-aligned: it is the shorter word and must not

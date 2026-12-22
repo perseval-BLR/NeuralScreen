@@ -144,25 +144,26 @@ def main() -> int:
         if st.cfg.get("menu_folds") != ["camera", "net"]:
             failures.append(f"the command stored {st.cfg.get('menu_folds')}")
         fresh = menu_with(())
-        settings_io.restore_menu_extras(fresh, {"menu_folds": ["tune"], "menu_mini": True,
-                                                "menu_bar_offset": [40, 5]})
-        if fresh.folds != {"tune"} or not fresh.mini or fresh.bar_offset != [40, 5]:
-            failures.append(f"restore gave folds={fresh.folds} mini={fresh.mini} "
-                            f"bar={fresh.bar_offset}")
+        settings_io.restore_menu_extras(fresh, {"menu_folds": ["tune"]})
+        if fresh.folds != {"tune"}:
+            failures.append(f"restore gave folds={fresh.folds}")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.json"
-            path.write_text('{"menu_folds": ["net", "nonsense"], "menu_bar_offset": "x"}',
-                            encoding="utf-8")
+            # 3.0: a saved collapsed bar from 2.7 is dropped on load - it came
+            # back as a menu nobody could see with NR off (user, 22.12).
+            path.write_text('{"menu_folds": ["net", "nonsense"], "menu_mini": true, '
+                            '"menu_bar_offset": [40, 5]}', encoding="utf-8")
             with contextlib.redirect_stderr(io.StringIO()), \
                     contextlib.redirect_stdout(io.StringIO()):
                 cfg = settings_io.load_config(path)
-            if cfg.get("menu_folds") is not None or cfg.get("menu_bar_offset") is not None:
-                failures.append(f"bad saved folds/bar loaded as {cfg.get('menu_folds')}, "
-                                f"{cfg.get('menu_bar_offset')}")
+            if cfg.get("menu_folds") is not None or "menu_mini" in cfg \
+                    or "menu_bar_offset" in cfg:
+                failures.append(f"loaded folds={cfg.get('menu_folds')}, the bar "
+                                f"{cfg.get('menu_mini')} at {cfg.get('menu_bar_offset')}")
             path.write_text("{}", encoding="utf-8")
             saved_menu = types.SimpleNamespace(
-                user_scale=1.0, user_height=None, state={}, mini=False,
-                folds={"source", "net"}, bar_offset=[3, 4], offset=(0, 0))
+                user_scale=1.0, user_height=None, state={},
+                folds={"source", "net"}, offset=(0, 0))
             st = types.SimpleNamespace(
                 cfg_path=path, cfg={"profile": "Natural"},
                 params=dict(settings_io.PROFILES["Natural"], style=1), monitor=0, lang="en",
@@ -170,9 +171,9 @@ def main() -> int:
                 display=types.SimpleNamespace(menu=saved_menu))
             settings_io.save_menu_layout(st)
             data = json.loads(path.read_text(encoding="utf-8"))
-            if data.get("menu_folds") != ["net", "source"] or data.get("menu_bar_offset") != [3, 4]:
+            if data.get("menu_folds") != ["net", "source"] or "menu_mini" in data:
                 failures.append(f"save_menu_layout wrote folds={data.get('menu_folds')} "
-                                f"bar={data.get('menu_bar_offset')}")
+                                f"bar={data.get('menu_mini')}")
     finally:
         pygame.quit()
 
