@@ -252,7 +252,7 @@ def _check_colour(failures: list) -> None:
     if any(_item(_menu("en", folds=(), **colour), key) is not None
            for key in COLOUR):
         failures.append("a colour slider is on the quick panel")
-    menu = _menu("en", folds=("colour",), **colour)
+    menu = _menu("en", folds=("picture",), **colour)
     for key, text in (("lens_saturation", "-20%"), ("lens_exposure", "+0.50 EV"),
                       ("lens_contrast", "+30%"), ("lens_warmth", "-45%"),
                       ("lens_tint", "0%")):

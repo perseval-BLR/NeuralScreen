@@ -4088,7 +4088,7 @@ _V3_STRINGS = {
     "en": {
         "nav_processing": "processing", "nav_output": "capture and output",
         "nav_program": "program",
-        "nav_picture": "Picture", "nav_colour": "Colour", "nav_smooth": "Smoothness",
+        "nav_picture": "Picture", "nav_smooth": "Smoothness",
         "nav_tune": "Fine tuning", "nav_camera": "Camera effects",
         "nav_source": "Source", "nav_media": "Media", "nav_keys": "Keys",
         "nav_general": "General", "nav_advanced": "Advanced",
@@ -4109,7 +4109,7 @@ _V3_STRINGS = {
     "ru": {
         "nav_processing": "обработка", "nav_output": "захват и вывод",
         "nav_program": "программа",
-        "nav_picture": "Картинка", "nav_colour": "Цвет", "nav_smooth": "Плавность",
+        "nav_picture": "Картинка", "nav_smooth": "Плавность",
         "nav_tune": "Тонкая настройка", "nav_camera": "Эффекты камеры",
         "nav_source": "Источник", "nav_media": "Медиа", "nav_keys": "Клавиши",
         "nav_general": "Общие", "nav_advanced": "Дополнительно",
@@ -4130,7 +4130,7 @@ _V3_STRINGS = {
     "fr": {
         "nav_processing": "traitement", "nav_output": "capture et sortie",
         "nav_program": "programme",
-        "nav_picture": "Image", "nav_colour": "Couleur", "nav_smooth": "Fluidité",
+        "nav_picture": "Image", "nav_smooth": "Fluidité",
         "nav_tune": "Réglages fins", "nav_camera": "Effets caméra",
         "nav_source": "Source", "nav_media": "Médias", "nav_keys": "Touches",
         "nav_general": "Général", "nav_advanced": "Avancé",
@@ -4151,7 +4151,7 @@ _V3_STRINGS = {
     "de": {
         "nav_processing": "Verarbeitung", "nav_output": "Aufnahme und Ausgabe",
         "nav_program": "Programm",
-        "nav_picture": "Bild", "nav_colour": "Farbe", "nav_smooth": "Flüssigkeit",
+        "nav_picture": "Bild", "nav_smooth": "Flüssigkeit",
         "nav_tune": "Feinabstimmung", "nav_camera": "Kameraeffekte",
         "nav_source": "Quelle", "nav_media": "Medien", "nav_keys": "Tasten",
         "nav_general": "Allgemein", "nav_advanced": "Erweitert",
@@ -4172,7 +4172,7 @@ _V3_STRINGS = {
     "es": {
         "nav_processing": "procesado", "nav_output": "captura y salida",
         "nav_program": "programa",
-        "nav_picture": "Imagen", "nav_colour": "Color", "nav_smooth": "Fluidez",
+        "nav_picture": "Imagen", "nav_smooth": "Fluidez",
         "nav_tune": "Ajuste fino", "nav_camera": "Efectos de cámara",
         "nav_source": "Fuente", "nav_media": "Multimedia", "nav_keys": "Teclas",
         "nav_general": "General", "nav_advanced": "Avanzado",
@@ -4193,7 +4193,7 @@ _V3_STRINGS = {
     "it": {
         "nav_processing": "elaborazione", "nav_output": "cattura e uscita",
         "nav_program": "programma",
-        "nav_picture": "Immagine", "nav_colour": "Colore", "nav_smooth": "Fluidità",
+        "nav_picture": "Immagine", "nav_smooth": "Fluidità",
         "nav_tune": "Regolazione fine", "nav_camera": "Effetti fotocamera",
         "nav_source": "Sorgente", "nav_media": "Media", "nav_keys": "Tasti",
         "nav_general": "Generale", "nav_advanced": "Avanzate",
@@ -4214,7 +4214,7 @@ _V3_STRINGS = {
     "pt": {
         "nav_processing": "processamento", "nav_output": "captura e saída",
         "nav_program": "programa",
-        "nav_picture": "Imagem", "nav_colour": "Cor", "nav_smooth": "Fluidez",
+        "nav_picture": "Imagem", "nav_smooth": "Fluidez",
         "nav_tune": "Ajuste fino", "nav_camera": "Efeitos de câmera",
         "nav_source": "Fonte", "nav_media": "Mídia", "nav_keys": "Teclas",
         "nav_general": "Geral", "nav_advanced": "Avançado",
@@ -4235,7 +4235,7 @@ _V3_STRINGS = {
     "pl": {
         "nav_processing": "przetwarzanie", "nav_output": "przechwytywanie i wyjście",
         "nav_program": "program",
-        "nav_picture": "Obraz", "nav_colour": "Kolor", "nav_smooth": "Płynność",
+        "nav_picture": "Obraz", "nav_smooth": "Płynność",
         "nav_tune": "Dostrajanie", "nav_camera": "Efekty kamery",
         "nav_source": "Źródło", "nav_media": "Media", "nav_keys": "Klawisze",
         "nav_general": "Ogólne", "nav_advanced": "Zaawansowane",
@@ -4256,7 +4256,7 @@ _V3_STRINGS = {
     "uk": {
         "nav_processing": "обробка", "nav_output": "захоплення і вивід",
         "nav_program": "програма",
-        "nav_picture": "Картинка", "nav_colour": "Колір", "nav_smooth": "Плавність",
+        "nav_picture": "Картинка", "nav_smooth": "Плавність",
         "nav_tune": "Тонке налаштування", "nav_camera": "Ефекти камери",
         "nav_source": "Джерело", "nav_media": "Медіа", "nav_keys": "Клавіші",
         "nav_general": "Загальні", "nav_advanced": "Додатково",
@@ -4276,7 +4276,7 @@ _V3_STRINGS = {
     },
     "zh": {
         "nav_processing": "处理", "nav_output": "捕获与输出", "nav_program": "程序",
-        "nav_picture": "画面", "nav_colour": "颜色", "nav_smooth": "流畅度",
+        "nav_picture": "画面", "nav_smooth": "流畅度",
         "nav_tune": "微调", "nav_camera": "相机效果",
         "nav_source": "来源", "nav_media": "媒体", "nav_keys": "按键",
         "nav_general": "常规", "nav_advanced": "高级",
@@ -4296,7 +4296,7 @@ _V3_STRINGS = {
     },
     "ja": {
         "nav_processing": "処理", "nav_output": "キャプチャと出力", "nav_program": "プログラム",
-        "nav_picture": "画像", "nav_colour": "色", "nav_smooth": "滑らかさ",
+        "nav_picture": "画像", "nav_smooth": "滑らかさ",
         "nav_tune": "詳細調整", "nav_camera": "カメラ効果",
         "nav_source": "ソース", "nav_media": "メディア", "nav_keys": "キー",
         "nav_general": "一般", "nav_advanced": "詳細",
@@ -4316,7 +4316,7 @@ _V3_STRINGS = {
     },
     "ko": {
         "nav_processing": "처리", "nav_output": "캡처 및 출력", "nav_program": "프로그램",
-        "nav_picture": "화면", "nav_colour": "색상", "nav_smooth": "부드러움",
+        "nav_picture": "화면", "nav_smooth": "부드러움",
         "nav_tune": "세부 조정", "nav_camera": "카메라 효과",
         "nav_source": "소스", "nav_media": "미디어", "nav_keys": "키",
         "nav_general": "일반", "nav_advanced": "고급",

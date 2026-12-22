@@ -38,8 +38,8 @@ Scope and honesty notes:
   tiles (one row each: the name and its state side by side), the profiles as one-click chips (**+** saves a preset), the
   strength, the FG step (shown while FG is on), Screenshot / Record / Window
   and **All settings**. Everything else lives in a settings window with a
-  side column of ten sections: Picture, Colour, Smoothness, Fine tuning,
-  Camera effects, Source, Media, Keys, General, Advanced. Nothing was
+  side column of nine sections: Picture (with Colour), Smoothness, Fine
+  tuning, Camera effects, Source, Media, Keys, General, Advanced. Nothing was
   removed - the multi-pass NR stays, with its own set for passes 2+, under
   Fine tuning beside Boost, which left the tiles for a switch there. File
   conversion moved to Media; on a screen too narrow for the column the

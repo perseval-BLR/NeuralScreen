@@ -251,6 +251,18 @@ def main() -> int:
         if abs(first - column) > menu._u(12):
             failures.append(f"{tab}: the first section starts {first - column} px "
                             f"below the side column")
+    # No section is a stub (user, 22.12: Picture held a profile and one
+    # slider): colour is part of Picture, and every section has some weight.
+    menu = build()
+    pic = controls(menu, "settings", "picture")
+    for key in overlay_ui.COLOUR_KEYS:
+        if ("slider", key) not in pic:
+            failures.append(f"Picture lacks the {key} slider")
+    for tab in overlay_ui.SETTINGS_TABS:
+        rows = [k for k in controls(menu, "settings", tab)
+                if k[0] not in ("icon", "tab", "action")]
+        if len(rows) < 5:
+            failures.append(f"the {tab} section holds only {len(rows)} controls")
     narrow = build()
     keys = controls(narrow, "settings", "media", size=(620, 1400))
     if any(i.extra.get("nav") for i in narrow.items) or \

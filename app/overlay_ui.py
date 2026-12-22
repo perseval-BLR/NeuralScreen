@@ -224,11 +224,12 @@ PRESET_NAME_MAX = 32
 #: lists them. The main page became a quick panel, and everything it used to
 #: fold away lives here, one section per subject. A row of tabs could not
 #: hold ten names (four was the ceiling at this width), so they are a column.
-SETTINGS_TABS = ("picture", "colour", "smooth", "tune", "camera",
+#: Colour is part of Picture: a section of its own left Picture with a
+#: profile and one slider (user, 22.12).
+SETTINGS_TABS = ("picture", "smooth", "tune", "camera",
                  "source", "media", "keys", "general", "advanced")
 #: The column's groups: (title string key, sections).
-SETTINGS_GROUPS = (("nav_processing", ("picture", "colour", "smooth", "tune",
-                                       "camera")),
+SETTINGS_GROUPS = (("nav_processing", ("picture", "smooth", "tune", "camera")),
                    ("nav_output", ("source", "media", "keys")),
                    ("nav_program", ("general", "advanced")))
 #: The side column's width. Below SIDE_W_MIN of free screen width the column
@@ -243,7 +244,7 @@ SETTINGS_MAX_H = 940
 #: Where each former main-page fold lives in the settings window: (section,
 #: title string key or None to continue the section without a new header).
 FOLD_TABS = {"net": ("smooth", None), "tune": ("tune", "sec_model"),
-             "camera": ("camera", "sec_lens"), "colour": ("colour", "fold_colour"),
+             "camera": ("camera", "sec_lens"), "colour": ("picture", "fold_colour"),
              "source": ("source", "sec_compare")}
 
 PARAM_KEYS = ("intensity", "local_tone", "local_structure", "skin_structure")
@@ -842,7 +843,7 @@ class OverlayMenu:
                 if k == "theme" and (was == "contrast") != (v == "contrast"):
                     self._build_fonts()
 
-    def _load(self, size: int, mono: bool = False):
+    def _load(self, size: int, mono: bool = False, bold: bool = False):
         """One face, through the loader the caller handed us.
 
         The live app passes display._load_font, which takes the role; the
@@ -851,6 +852,8 @@ class OverlayMenu:
         had before the split.
         """
         try:
+            if bold:
+                return self._load_font(size, mono=mono, bold=True)
             return self._load_font(size, mono=mono)
         except TypeError:
             return self._load_font(size)
@@ -880,6 +883,8 @@ class OverlayMenu:
         self._small_font = self._load(self._u(SMALL_SIZE), mono=ui_mono)
         self._mono = self._load(self._u(FONT_SIZE), mono=True)
         self._mono_small = self._load(self._u(SMALL_SIZE), mono=True)
+        #: The settings window's group titles: the one bold face in the panel.
+        self._small_bold = self._load(self._u(SMALL_SIZE), bold=True)
 
     def _reload_fonts(self) -> None:
         """Recreate the fonts after a language switch.
@@ -2561,7 +2566,7 @@ class OverlayMenu:
         self._nav_groups_rel: list[tuple[str, pygame.Rect]] = []
         if side_w:
             row_h = self._u(30)
-            head_h = self._u(SMALL_SIZE) + self._u(8)
+            head_h = self._u(SMALL_SIZE) + self._u(14)
             ny = self._u(TITLE_H) + self._u(SECTION_GAP)
             nx = self._u(10)
             nw = side_w - self._u(20)
@@ -3669,10 +3674,16 @@ class OverlayMenu:
             self._draw_stats(surface, s)
         self._draw_sections(surface)
         if self.page == "settings":
+            # The group titles in the accent, bold, with a short rule under
+            # them: muted small caps read as one more row (user, 22.12).
             for title_text, rect in getattr(self, "_nav_group_rects", ()):
-                img = self._clip(self._small_font, title_text,
-                                 _rgb(self.c["muted"]), rect.w)
+                img = self._clip(self._small_bold, title_text,
+                                 _rgb(self.c["accent"]), rect.w)
                 surface.blit(img, (rect.x, rect.y))
+                ry = rect.y + img.get_height() + self._u(3)
+                pygame.draw.line(surface, _rgb(self.c["accent"]),
+                                 (rect.x, ry), (rect.x + self._u(24), ry),
+                                 max(1, self._u(2)))
         self._draw_rules(surface, s)
         # The resize corner: three short strokes, as resize handles usually go
         g = self._grip
