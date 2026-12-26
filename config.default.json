@@ -73,7 +73,7 @@
   "dim_on_rebuild": true,
   "window_follow": false,
   "nr_on": true,
-  "nr_preset": "default",
+  "nr_preset": "a",
   "menu_height": null,
   "menu_offset": [
     0,

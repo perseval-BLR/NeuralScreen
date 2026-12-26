@@ -2565,19 +2565,32 @@ STRINGS["uk"].update({"window_follow": 'Стежити за активним в�
 STRINGS["zh"].update({"window_follow": '跟随焦点窗口', "window_follow_hint": '窗口模式：获得焦点 2.5 秒的窗口成为来源'})
 STRINGS["ja"].update({"window_follow": 'アクティブウィンドウに追従', "window_follow_hint": 'ウィンドウモード：2.5 秒フォーカスした窓が入力元に'})
 STRINGS["ko"].update({"window_follow": '활성 창 따라가기', "window_follow_hint": '창 모드: 2.5초간 포커스된 창이 소스가 됨'})
-# The NR model preset (310.9.16, v2.6.0).
-STRINGS["en"].update({"nr_preset": 'NR preset', "nr_preset_default": 'Auto', "nr_preset_restarted": 'NR preset changed - worker restarted'})
-STRINGS["ru"].update({"nr_preset": 'Пресет NR', "nr_preset_default": 'Авто', "nr_preset_restarted": 'Пресет NR изменён - воркер перезапущен'})
-STRINGS["fr"].update({"nr_preset": 'Préréglage NR', "nr_preset_default": 'Auto', "nr_preset_restarted": 'Préréglage NR modifié - worker redémarré'})
-STRINGS["de"].update({"nr_preset": 'NR-Preset', "nr_preset_default": 'Auto', "nr_preset_restarted": 'NR-Preset geändert - Worker neu gestartet'})
-STRINGS["es"].update({"nr_preset": 'Preset de NR', "nr_preset_default": 'Auto', "nr_preset_restarted": 'Preset de NR cambiado - proceso reiniciado'})
-STRINGS["it"].update({"nr_preset": 'Preset NR', "nr_preset_default": 'Auto', "nr_preset_restarted": 'Preset NR cambiato - processo riavviato'})
-STRINGS["pt"].update({"nr_preset": 'Predefinição NR', "nr_preset_default": 'Auto', "nr_preset_restarted": 'Predefinição NR alterada - processo reiniciado'})
-STRINGS["pl"].update({"nr_preset": 'Preset NR', "nr_preset_default": 'Auto', "nr_preset_restarted": 'Zmieniono preset NR - proces uruchomiony ponownie'})
-STRINGS["uk"].update({"nr_preset": 'Пресет NR', "nr_preset_default": 'Авто', "nr_preset_restarted": 'Пресет NR змінено - воркер перезапущено'})
-STRINGS["zh"].update({"nr_preset": 'NR 预设', "nr_preset_default": '自动', "nr_preset_restarted": 'NR 预设已更改 - 已重启处理进程'})
-STRINGS["ja"].update({"nr_preset": 'NR プリセット', "nr_preset_default": '自動', "nr_preset_restarted": 'NR プリセットを変更 - ワーカーを再起動しました'})
-STRINGS["ko"].update({"nr_preset": 'NR 프리셋', "nr_preset_default": '자동', "nr_preset_restarted": 'NR 프리셋 변경 - 워커를 다시 시작했습니다'})
+# The NR version, Full or Lite (the runtime's two models; an A / B preset in
+# 2.6-3.0). The two names are not translated.
+STRINGS["en"].update({"nr_preset": 'NR version', "nr_preset_restarted": 'NR version changed - worker restarted',
+                      "nr_lite_hint": 'Lite is about twice as fast, but its effect is weaker and flickers more'})
+STRINGS["ru"].update({"nr_preset": 'Версия NR', "nr_preset_restarted": 'Версия NR изменена - воркер перезапущен',
+                      "nr_lite_hint": 'Lite примерно вдвое быстрее, но эффект слабее и заметнее мерцает'})
+STRINGS["fr"].update({"nr_preset": 'Version NR', "nr_preset_restarted": 'Version NR modifiée - worker redémarré',
+                      "nr_lite_hint": 'Lite est environ deux fois plus rapide, mais son effet est plus faible et scintille davantage'})
+STRINGS["de"].update({"nr_preset": 'NR-Version', "nr_preset_restarted": 'NR-Version geändert - Worker neu gestartet',
+                      "nr_lite_hint": 'Lite ist etwa doppelt so schnell, der Effekt ist aber schwächer und flimmert mehr'})
+STRINGS["es"].update({"nr_preset": 'Versión de NR', "nr_preset_restarted": 'Versión de NR cambiada - proceso reiniciado',
+                      "nr_lite_hint": 'Lite es casi el doble de rápida, pero su efecto es más débil y parpadea más'})
+STRINGS["it"].update({"nr_preset": 'Versione NR', "nr_preset_restarted": 'Versione NR cambiata - processo riavviato',
+                      "nr_lite_hint": "Lite è circa due volte più veloce, ma l'effetto è più debole e sfarfalla di più"})
+STRINGS["pt"].update({"nr_preset": 'Versão do NR', "nr_preset_restarted": 'Versão do NR alterada - processo reiniciado',
+                      "nr_lite_hint": 'Lite é cerca de duas vezes mais rápida, mas o efeito é mais fraco e cintila mais'})
+STRINGS["pl"].update({"nr_preset": 'Wersja NR', "nr_preset_restarted": 'Zmieniono wersję NR - proces uruchomiony ponownie',
+                      "nr_lite_hint": 'Lite jest około dwa razy szybsza, ale efekt jest słabszy i bardziej migocze'})
+STRINGS["uk"].update({"nr_preset": 'Версія NR', "nr_preset_restarted": 'Версію NR змінено - воркер перезапущено',
+                      "nr_lite_hint": 'Lite приблизно вдвічі швидша, але ефект слабший і помітніше мерехтить'})
+STRINGS["zh"].update({"nr_preset": 'NR 版本', "nr_preset_restarted": 'NR 版本已更改 - 已重启处理进程',
+                      "nr_lite_hint": 'Lite 速度约快一倍，但效果更弱，闪烁更明显'})
+STRINGS["ja"].update({"nr_preset": 'NR バージョン', "nr_preset_restarted": 'NR バージョンを変更 - ワーカーを再起動しました',
+                      "nr_lite_hint": 'Lite は約2倍速いですが、効果は弱く、ちらつきが増えます'})
+STRINGS["ko"].update({"nr_preset": 'NR 버전', "nr_preset_restarted": 'NR 버전 변경 - 워커를 다시 시작했습니다',
+                      "nr_lite_hint": 'Lite는 약 두 배 빠르지만 효과가 약하고 더 깜박입니다'})
 # #175: the BYO NR runtime fell back to the bundled one (v2.6.1).
 STRINGS["en"].update({"byo_fallback": 'The NR runtime in native\\libraries\\ does not run on this card - using the bundled one'})
 STRINGS["ru"].update({"byo_fallback": 'Рантайм NR из native\\libraries\\ не работает на этой видеокарте - используется встроенный'})
@@ -2618,18 +2631,6 @@ STRINGS["zh"].update({"borderless_on": '无边框，铺满显示器', "borderles
 STRINGS["ja"].update({"borderless_on": '枠なし・モニター全体', "borderless_off": '枠を戻す'})
 STRINGS["ko"].update({"borderless_on": '테두리 없이 모니터 전체', "borderless_off": '테두리 복원'})
 # #179: a runtime with one NR model (v2.6.2).
-STRINGS["en"].update({"nr_preset_one": 'one model{v}'})
-STRINGS["ru"].update({"nr_preset_one": 'одна модель{v}'})
-STRINGS["fr"].update({"nr_preset_one": 'un seul modèle{v}'})
-STRINGS["de"].update({"nr_preset_one": 'ein Modell{v}'})
-STRINGS["es"].update({"nr_preset_one": 'un solo modelo{v}'})
-STRINGS["it"].update({"nr_preset_one": 'un solo modello{v}'})
-STRINGS["pt"].update({"nr_preset_one": 'um só modelo{v}'})
-STRINGS["pl"].update({"nr_preset_one": 'jeden model{v}'})
-STRINGS["uk"].update({"nr_preset_one": 'одна модель{v}'})
-STRINGS["zh"].update({"nr_preset_one": '单一模型{v}'})
-STRINGS["ja"].update({"nr_preset_one": 'モデル1つ{v}'})
-STRINGS["ko"].update({"nr_preset_one": '모델 1개{v}'})
 # #185: an NR runtime where the worker does not look (v2.6.4).
 STRINGS["en"].update({"nr_misplaced": '{name} is not used: the NR runtime must be native\\libraries\\nvngx_dlssnr.dll'})
 STRINGS["ru"].update({"nr_misplaced": '{name} не используется: рантайм NR должен лежать как native\\libraries\\nvngx_dlssnr.dll'})

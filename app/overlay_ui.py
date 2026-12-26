@@ -490,7 +490,7 @@ class OverlayMenu:
             "fg_match_display": False,
             "dim_on_rebuild": True,
             "window_follow": False,
-            "nr_preset": "default",
+            "nr_preset": "a",
             "nr_presets": True,
             "nr_runtime_version": "",
             "nr_runtime_misplaced": "",     # #185: a runtime where the worker does not look
@@ -2229,6 +2229,30 @@ class OverlayMenu:
                 for idx, value in enumerate(steps):
                     items[first + idx].extra["filled"] = fg and multiplier == value
 
+            def nr_version() -> None:
+                """Full or Lite: which of the runtime's two models runs. On the
+                quick panel as well as in Fine tuning (user, 26.12): they are not
+                the same picture, so what runs has to be in plain sight. A worker
+                restart, like the backend. A runtime with one model (310.8, all
+                an RTX 40 and older runs) gets a line instead of a switch that
+                would change nothing (#179)."""
+                nonlocal cy
+                label = s.get("nr_preset", "NR version")
+                if self.state.get("nr_presets", True) is not False:
+                    segmented("nr_preset", label, str(self.state.get("nr_preset", "a")),
+                              ["a", "b"], labels=["Full", "Lite"])
+                elif show:
+                    version = ".".join(str(self.state.get("nr_runtime_version")
+                                           or "").split(".")[:3])
+                    items.append(Item("info", "nr_preset",
+                                      pygame.Rect(pad, cy, inner_w, self._u(LABEL_H)),
+                                      extra={"label": label,
+                                             "value": f"Full ({version})" if version
+                                             else "Full"}))
+                    cy += self._u(LABEL_H) + gap
+
+            if quick:
+                nr_version()
             # What the picture looks like: the profile, and how strongly.
             profile_now = str(self.state.get("profile", ""))
             profiles = list(self.state.get("profiles") or [])
@@ -2354,23 +2378,15 @@ class OverlayMenu:
                 # not three strengths - so it opens the block.
                 segmented("style", s["style"], str(style_now), ["0", "1", "2"],
                           labels=[s["style_0"], s["style_1"], s["style_2"]])
-                # The runtime's model preset (310.9.16: B smaller and faster,
-                # A the previous model). A worker restart, like the backend.
-                # #179: on a runtime with one model (the bundled 310.8) the
-                # switch would change nothing - say what runs instead.
-                if self.state.get("nr_presets", True) is not False:
-                    segmented("nr_preset", s.get("nr_preset", "NR preset"),
-                              str(self.state.get("nr_preset", "default")),
-                              ["default", "a", "b"],
-                              labels=[s.get("nr_preset_default", "Auto"), "A", "B"])
+                nr_version()
+                if show and self.state.get("nr_presets", True) is not False:
+                    note = s.get("nr_lite_hint", "")
+                    note_h = self._note_height(note, inner_w)
+                    items.append(Item("note", "nr_lite_hint",
+                                      pygame.Rect(pad, cy, inner_w, note_h),
+                                      extra={"text": note}))
+                    cy += note_h + gap
                 elif show:
-                    version = str(self.state.get("nr_runtime_version") or "")
-                    items.append(Item("info", "nr_preset",
-                                      pygame.Rect(pad, cy, inner_w, self._u(LABEL_H)),
-                                      extra={"label": s.get("nr_preset", "NR preset"),
-                                             "value": s.get("nr_preset_one", "one model{v}").format(
-                                                 v=f" ({version})" if version else "")}))
-                    cy += self._u(LABEL_H) + gap
                     # #185: a runtime the user put one folder off, or under
                     # another name - say which, and where it has to go.
                     stray = str(self.state.get("nr_runtime_misplaced") or "")
@@ -3382,7 +3398,7 @@ class OverlayMenu:
             self.state["style"] = int(value)
             return [("style", value)]
         if key == "nr_preset":
-            if value in ("default", "a", "b"):
+            if value in ("a", "b"):
                 self.state["nr_preset"] = value
                 return [("nr_preset", value)]
             return []

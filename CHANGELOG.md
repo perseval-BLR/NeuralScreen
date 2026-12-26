@@ -32,6 +32,16 @@ Scope and honesty notes:
 
 ## Unreleased
 
+* **NR version: Full or Lite, on the quick panel. Full is the default.** 2.7.3
+  switched RTX 50 cards to NVIDIA's new, smaller model without asking. It is
+  not the same picture: measured on an RTX 5080, a still scene flickers 2-3
+  times as much with it and the effect is about a third weaker; it takes about
+  half the time (2560x1440: 2.2 against 3.9 ms, at the top resolution 3.1
+  against 6.8). The choice is on the quick panel and in Fine tuning now,
+  instead of "NR preset: Auto / A / B". **After the update an RTX 50 runs Full,
+  which is slower: for the speed of 2.7.3-3.0.0 pick Lite.** A config with B
+  picked by hand stays on Lite. On RTX 40 and older nothing changes: 310.8 has
+  one model, and the line says "Full (310.8.0)". `tests/test_nr_preset.py`.
 * **Frame Generation shows the frames it generates, evenly (#203).** Of a
   24 fps film at x4 about 80 frames a second reached the screen instead of 96,
   and the gaps between them jumped. The waits between frames were rounded to

@@ -1248,7 +1248,7 @@ def apply_motion_backend(st, value: str) -> None:
 
 
 def apply_nr_preset(st, value: str) -> None:
-    """The NR model preset (default / A / B): the worker reads it once, when
+    """The NR version (a = Full, b = Lite): the worker reads it once, when
     it creates the feature, so a change is a worker restart - as the motion
     backend is."""
     value = str(value).lower()
@@ -1257,10 +1257,10 @@ def apply_nr_preset(st, value: str) -> None:
     st.cfg["nr_preset"] = value
     os.environ["NS_NR_PRESET"] = settings_io.NR_PRESET_HINTS[value]
     settings_io.save_menu_layout(st)
-    print(f"[main] NR preset: {value} - restarting the worker")
+    print(f"[main] NR version: {'Lite' if value == 'b' else 'Full'} - restarting the worker")
     teardown_pipeline(st)
     rebuild_pipeline(st, UI_STRINGS[st.lang].get(
-        "nr_preset_restarted", "NR preset changed - worker restarted"))
+        "nr_preset_restarted", "NR version changed - worker restarted"))
 
 
 def follow_monitor(st) -> None:

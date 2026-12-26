@@ -136,7 +136,7 @@ ABOUT = {
     "test_ui_protect.py": "FG interface protection finds a still HUD over motion, and only that; UIRC on change",
     "test_dim_on_rebuild.py": "a rebuild dims the screen only while 'Dim while rebuilding' is on (#157)",
     "test_window_follow.py": "window mode follows the focused window, live, on one monitor (#157)",
-    "test_nr_preset.py": "the NR model preset (default / A / B) reaches the worker and restarts it once",
+    "test_nr_preset.py": "the NR version (Full / Lite) is on the quick panel, reaches the worker and restarts it once",
     "test_hotkey_stale.py": "key presses made while the loop was stalled are dropped, not replayed (#171)",
     "test_tray_home.py": "with Minimise to tray on, a menu opened from the tray goes back to it (#171)",
     "test_start_in_tray.py": "with Minimise to tray on, the program starts with its button hidden (#171)",

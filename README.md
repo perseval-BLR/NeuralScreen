@@ -56,11 +56,9 @@ Windows will probably warn you about an unknown publisher — the program is not
 signed with a paid certificate. Click *More info* → *Run anyway*, or use
 `NeuralScreen.vbs` next to it.
 
-To update, unpack the new version into its own folder and copy `config.json`
-there from the old one: the settings and your presets come with it.
-
-There is no installer: to remove the program, delete the folder. Autostart is
-the one thing written outside it — turn it off before you move or delete it.
+To update, unpack the new version into its own folder and copy `config.json` there from the old one: settings and presets
+come with it. There is no installer: to remove the program, delete the folder. Autostart is the one thing written outside
+it — turn it off before you move or delete it.
 
 > **Do not use it in competitive online games.** A fullscreen overlay over a
 > game is what anti-cheat systems look for.
@@ -97,7 +95,7 @@ that keeps the focus 2.5 s. Minimising the window pauses processing.
 
 ## The menu
 
-A quick panel: NR, FG and Camera tiles, the profiles as chips (**+** saves one), the strength, the FG step while FG is on,
+A quick panel: NR, FG and Camera tiles, the profiles as chips (**+** saves one), the strength, the FG step, the NR version (**Full** / **Lite**),
 Screenshot / Record / Window, and **All settings** - a window with the sections below. **General** can put a button
 for any section on the quick panel, one click away. The dot is green while NR runs.
 
@@ -135,14 +133,14 @@ for any section on the quick panel, one click away. The dot is green while NR ru
   flips back off with a short notice** — no silent ON. Validated on RTX
   50-series; adapters beyond it are unconfirmed.
 
-The window's other sections: **Smoothness** (FG, frame limit), **Fine tuning** (model, NR preset, Boost, NR passes), **Source**
+The window's other sections: **Smoothness** (FG, frame limit), **Fine tuning** (model, NR version, Boost, NR passes), **Source**
 (monitor/GPU, HDR), **Media** (screenshots, recording, Spout2, frame counter, file conversion), **Keys**, **General** (tray, **Scale**,
 sections on the quick panel, theme, **12** languages, **Notifications**, the author's YouTube and Boosty) and **Advanced** (**Process priority**, diagnostics).
 
 ## NR runtimes
 
-Two ship: **310.9.16** in `native/libraries/` (the lighter model, NR preset B, tried first) and **310.8** in `native/` (RTX 20-50).
-**RTX 50:** nothing to do; on a monitor up to 1440p, B at the top processing resolution (**Num6**) costs what 310.8 did at the default - sharper at the old speed (4K already runs at the 2560×1440 cap). **RTX 40 and older:** 310.9.16 does not run there - the first start checks it and switches to 310.8 by itself and says so once (again after an update); to skip both, delete `native\libraries\nvngx_dlssnr.dll` (again after each update).
+Two ship: **310.9.16** in `native/libraries/` (two models, tried first) and **310.8** in `native/` (RTX 20-50).
+**RTX 50:** **NR version** on the quick panel picks the model. **Full** (default) is steadier and stronger; **Lite** takes about half the time (RTX 5080, 2560×1440: 2.2 against 3.9 ms, at the top resolution 3.1 against 6.8), but its effect is about a third weaker and a still picture flickers 2-3 times as much. **RTX 40 and older:** 310.9.16 does not run there - the first start checks it, falls back to 310.8 (its one model is the full one) by itself and says so once (again after an update); to drop both, delete `native\libraries\nvngx_dlssnr.dll` (again after each update).
 Details: [`native/libraries/README.md`](native/libraries/README.md); your own runtime goes there under the same name.
 
 ## Recording and screenshots

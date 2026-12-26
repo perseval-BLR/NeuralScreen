@@ -678,9 +678,9 @@ def _validate_config(cfg: dict) -> dict:
     cfg["lang"] = lang
     from motion_backend import normalize_backend
     cfg["motion_backend"] = normalize_backend(cfg.get("motion_backend"))
-    if str(cfg.get("nr_preset", "default")).lower() not in NR_PRESETS:
-        print(f"[main] config.json: nr_preset {cfg.get('nr_preset')!r} is not default, "
-              f"a or b; using 'default'", file=sys.stderr)
+    if str(cfg.get("nr_preset", "a")).lower() not in (*NR_PRESETS, "default"):
+        print(f"[main] config.json: nr_preset {cfg.get('nr_preset')!r} is not a (Full) "
+              f"or b (Lite); using Full", file=sys.stderr)
     cfg["nr_preset"] = nr_preset(cfg)
     cfg["frame_generation"] = bool(cfg.get("frame_generation", False))
     try:
@@ -1037,11 +1037,14 @@ LENS_AMOUNT_KEYS = ("lens_vignette", "lens_aberration", "lens_sensor", "lens_sof
 LENS_SIGNED_KEYS = ("lens_saturation", "lens_exposure", "lens_contrast", "lens_warmth", "lens_tint")
 
 
-#: The NR model preset (NS_NR_PRESET, the feature's Hint.Render.Preset): the
-#: runtime's default, A or B. 310.9.16 has both, with B - smaller and faster -
-#: as its default; 310.8 has one model and ignores the hint.
-NR_PRESETS = ("default", "a", "b")
-NR_PRESET_HINTS = {"default": "0", "a": "1", "b": "2"}
+#: Which of the NR runtime's two models runs (NS_NR_PRESET, the feature's
+#: Hint.Render.Preset): "a" is Full, "b" is Lite - NVIDIA's smaller, faster one
+#: and what the runtime takes when it is not asked. Full is ours: measured, Lite
+#: moves a still picture 2-3 times as much from frame to frame and changes it by
+#: a third less, and a choice like that is the user's to make. 310.8 has one
+#: model, the full one, and ignores the hint.
+NR_PRESETS = ("a", "b")
+NR_PRESET_HINTS = {"a": "1", "b": "2"}
 
 
 def _nr_runtime_current() -> tuple:
@@ -1066,8 +1069,9 @@ def _nr_runtime_misplaced() -> str:
 
 
 def nr_preset(cfg: dict) -> str:
-    value = str(cfg.get("nr_preset", "default")).lower()
-    return value if value in NR_PRESETS else "default"
+    """"a" or "b". "default" (2.6-3.0: the runtime's own choice) is Full now."""
+    value = str(cfg.get("nr_preset", "a")).lower()
+    return value if value in NR_PRESETS else "a"
 
 
 #: The main page's fold-outs (redesign B, overlay_ui.layout).
