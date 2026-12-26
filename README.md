@@ -79,9 +79,8 @@ the menu. The hotkeys are on the numpad, so **Num Lock has to be on**.
 | **Num5** | capture the window under the cursor |
 | **Ctrl+Alt+Q** | quit — works even when the program hangs |
 
-Every key can be reassigned in Settings → Keys. While the
-menu is open it takes the mouse and keyboard, so it works on top of a game;
-closed, clicks go straight through it.
+Every key can be reassigned in Settings → Keys. While the menu is open it takes the mouse and keyboard,
+so it works on top of a game; closed, clicks go straight through it.
 
 ### Whole screen or one window
 
