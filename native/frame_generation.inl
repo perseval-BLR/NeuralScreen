@@ -50,7 +50,13 @@ struct FgSlot {
     UINT64 sequence = 0;
     bool interpolate = false;
     double interval = 0.016;
+    double arrival = 0.0;   // FgNow() when the picture was ready to show
 };
+static double FgNow()
+{
+    return std::chrono::duration<double>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 static struct FgState {
     HMODULE module = nullptr;
     PFN_NR_Create create = nullptr;
@@ -73,6 +79,9 @@ static struct FgState {
     // StopFgPresentation - a resize, a format change, ClosePresent, the FG
     // toggle - for up to ~4 s (#138's residual).
     HANDLE stop_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    // Set with every slot queued: the presenter's timed waits end on it.
+    HANDLE slot_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    ns_fg_pace::Cadence cadence;   // the producer's, for `interval`
     UINT64 sequence = 0;
     // `last` is the call time of the last NEW picture (the interval when the
     // source has no clock), `last_slot` of the last slot queued at all, and
@@ -217,6 +226,10 @@ static void FgPresenter()
     unsigned copy_bins[6] = {}, planned = 0, shown_gen = 0, late = 0,
              superseded = 0, flat = 0, skipped = 0;
     double last_copy_ms = 0.0;
+    // How even the pictures land: the gaps between presents, and their spread.
+    double gap_sum = 0.0, gap_sq = 0.0;
+    unsigned gap_n = 0;
+    std::chrono::steady_clock::time_point last_present{};
     auto add = [](PresentStat &s, double ms) { s.sum += ms; if (ms > s.max) s.max = ms; ++s.n; };
     auto bin_of = [](double ms) {
         return ms < 1.0 ? 0 : ms < 2.0 ? 1 : ms < 4.0 ? 2 : ms < 8.0 ? 3 : ms < 16.0 ? 4 : 5;
@@ -342,8 +355,41 @@ static void FgPresenter()
         if (FAILED(pr)) return FailGpuWork("present", "present-error", pr);
         RevealOnFirstPresent();
         ++shown;
+        const auto shown_at = std::chrono::steady_clock::now();
+        if (last_present.time_since_epoch().count() != 0)
+        {
+            const double gap = std::chrono::duration<double, std::milli>(shown_at - last_present).count();
+            if (gap < 100.0) { gap_sum += gap; gap_sq += gap * gap; ++gap_n; }
+        }
+        last_present = shown_at;
         return true;
     };
+    // The waits between the pictures. A condition variable's timeout is rounded
+    // to the system timer - up to 15.6 ms, more than a whole step at 4x of a
+    // film - so a frame due in 10 ms was waited for past the end of the next
+    // one's turn, and that one was dropped as late: 80 of 96 frames a second
+    // reached the screen (#203). Windows 10 1803 has a timer that is exact;
+    // before it the plain timer stays.
+    HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr,
+        CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    if (timer == nullptr) timer = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS);
+    // Until `due`, or until `cut` says the slot being shown has to give way.
+    // True when the time was reached.
+    auto wait_until = [&](double due, auto cut) {
+        for (;;)
+        {
+            if (g_fg.stop || cut()) return false;
+            const double left = due - FgNow();
+            if (left <= 0.0) return true;
+            if (timer == nullptr) { Sleep(1); continue; }
+            LARGE_INTEGER when;
+            when.QuadPart = -(std::max)(1LL, static_cast<long long>(left * 1e7));
+            SetWaitableTimer(timer, &when, 0, nullptr, nullptr, FALSE);
+            const HANDLE any[] = {timer, g_fg.slot_event, g_fg.stop_event};
+            WaitForMultipleObjects(3, any, FALSE, 100);
+        }
+    };
+    double free_at = 0.0;   // when the slot before this one ends
     while (!g_fg.stop && !g_fg.failed)
     {
         FgSlot *chosen = nullptr;
@@ -362,15 +408,27 @@ static void FgPresenter()
         }
         const auto start = std::chrono::steady_clock::now();
         // If a frame was dropped, do not interpolate against an unseen frame.
-        if (chosen->interpolate && chosen->sequence == previous + 1)
+        const bool generated = chosen->interpolate && chosen->sequence == previous + 1;
+        auto slot = ns_fg_pace::Plan(chosen->arrival, generated ? free_at : 0.0, FgNow(),
+                                     chosen->interval, generated ? chosen->count : 0);
+        // A newer picture ends this slot only when the slot would outlast it by
+        // more than the cadence's own unevenness (fg_pace.h).
+        auto cut = [&] {
+            std::lock_guard<std::mutex> lock(g_fg.mutex);
+            for (auto &s : g_fg.slots)
+                if (s.state == 2 && s.sequence > chosen->sequence
+                    && !ns_fg_pace::MayFinish(s.arrival, slot.end, chosen->interval)) return true;
+            return false;
+        };
+        if (generated)
         {
             planned += chosen->count;
             for (unsigned index = 0; index < chosen->count && !g_fg.stop && !g_fg.failed; ++index)
             {
-                const auto deadline = start + std::chrono::duration<double>(
-                    chosen->interval * (index + 1) / (chosen->count + 1));
+                if (!wait_until(slot.start + slot.step * index, cut))
+                { superseded += chosen->count - index; break; }
                 // A delayed GPU copy must not cause a burst of obsolete generated frames.
-                if (std::chrono::steady_clock::now() >= deadline) { ++late; continue; }
+                if (FgNow() >= slot.start + slot.step * (index + 1)) { ++late; continue; }
                 if (g_fg_waitable != nullptr)
                 {
                     // The compositor's pacing: wait for the back buffer to
@@ -382,14 +440,8 @@ static void FgPresenter()
                 if (g_fg.stop) break;   // a stop met in the wait: present nothing more
                 if (!present(chosen->interpolated[index].get())) g_fg.failed = true;
                 else { ++shown_gen; add(copy_gen, last_copy_ms); ++copy_bins[bin_of(last_copy_ms)]; }
-                std::unique_lock<std::mutex> lock(g_fg.mutex);
-                if (g_fg.wake.wait_until(lock, deadline, [&] {
-                    if (g_fg.stop) return true;
-                    for (auto &slot : g_fg.slots)
-                        if (slot.state == 2 && slot.sequence > chosen->sequence) return true;
-                    return false;
-                })) { superseded += chosen->count - index - 1; break; }
             }
+            if (!g_fg.failed) wait_until(slot.start + slot.step * chosen->count, cut);
         }
         else ++flat;
         if (!g_fg.stop && !g_fg.failed)
@@ -401,6 +453,7 @@ static void FgPresenter()
             else if (!present(chosen->real.get())) g_fg.failed = true;
             else add(copy_real, last_copy_ms);
         }
+        free_at = generated && !cut() ? slot.end : 0.0;
         previous = chosen->sequence;
         {
             std::lock_guard<std::mutex> lock(g_fg.mutex);
@@ -421,19 +474,22 @@ static void FgPresenter()
                     "generated by copy wait <1=%u 1-2=%u 2-4=%u 4-8=%u 8-16=%u 16+=%u | "
                     "vblank wait %.2f/%.2f ms | generated shown %u of %u (late %u, "
                     "superseded %u) | real skipped %u, without generated %u | "
-                    "source not new, held %u (mean/max)",
+                    "source not new, held %u (mean/max) | gap %.2f ms, spread %.2f",
                     copy_gen.n ? copy_gen.sum / copy_gen.n : 0.0, copy_gen.max,
                     copy_real.n ? copy_real.sum / copy_real.n : 0.0, copy_real.max,
                     copy_bins[0], copy_bins[1], copy_bins[2], copy_bins[3], copy_bins[4],
                     copy_bins[5], vblank.n ? vblank.sum / vblank.n : 0.0, vblank.max,
                     shown_gen, planned, late, superseded, skipped, flat,
-                    g_fg.held.exchange(0));
+                    g_fg.held.exchange(0), gap_n ? gap_sum / gap_n : 0.0,
+                    gap_n ? std::sqrt((std::max)(0.0, gap_sq / gap_n - (gap_sum / gap_n) * (gap_sum / gap_n))) : 0.0);
+            gap_sum = gap_sq = 0.0; gap_n = 0;
             copy_gen = PresentStat{}; copy_real = PresentStat{}; vblank = PresentStat{};
             for (auto &b : copy_bins) b = 0;
             planned = shown_gen = late = superseded = flat = skipped = 0;
             shown = 0; report = start;
         }
     }
+    if (timer != nullptr) CloseHandle(timer);
     CloseHandle(event);
     if (g_fg.failed) Log("[fg] presenter failed; returning to ordinary output");
 }
@@ -764,6 +820,8 @@ static bool FgPresent(VideoState &v, ID3D12Resource *color, D3D12_RESOURCE_STATE
             ? source : std::chrono::duration<double>(now - g_fg.last).count();
     }
     const bool interpolate = g_fg.history && g_fg_source_fresh && !g_fg_reset && interval < 0.1;
+    if (interpolate) interval = g_fg.cadence.Add(interval);
+    else if (g_fg_source_fresh) g_fg.cadence.Reset();
     g_fg.last_slot = now;
     if (g_fg_source_fresh) { g_fg.last = now; g_fg.last_source = g_fg_source_seconds; }
     auto p = g_fg.params;
@@ -939,11 +997,13 @@ static bool FgPresent(VideoState &v, ID3D12Resource *color, D3D12_RESOURCE_STATE
         slot->sequence = ++g_fg.sequence;
         slot->count = g_fg_count;
         slot->interpolate = interpolate && allow_interpolation;
-        slot->interval = std::clamp(interval, 0.004, 0.05);
+        slot->interval = std::clamp(interval, ns_fg_pace::kMinGap, ns_fg_pace::kMaxGap);
+        slot->arrival = FgNow();
         slot->state = 2;
     }
     g_fg.history = true;
     g_fg.wake.notify_one();
+    SetEvent(g_fg.slot_event);
     return true;
 }
 

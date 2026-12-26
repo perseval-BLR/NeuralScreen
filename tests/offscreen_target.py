@@ -110,6 +110,10 @@ class Target:
         # video at its own frame rate.
         self.animate = False
         self.animate_interval = 0.0
+        # Or in a repeating cadence: the seconds between paints, in turn - a
+        # 24 fps film a player shows on a 60 Hz clock is (3/60, 2/60).
+        self.animate_pattern = ()
+        self._paints = 0
         self._next_paint = 0.0
         self._resize_to = None
         self._resized = threading.Event()
@@ -177,10 +181,14 @@ class Target:
                 self._resized.set()
             elif self.animate and time.perf_counter() >= self._next_paint:
                 self._paint()
-                if self.animate_interval > 0.0:
-                    self._next_paint = max(self._next_paint + self.animate_interval,
-                                           time.perf_counter() - self.animate_interval)
-            time.sleep(0.001 if self.animate_interval > 0.0 else 0.01)
+                step = self.animate_interval
+                if self.animate_pattern:
+                    step = self.animate_pattern[self._paints % len(self.animate_pattern)]
+                    self._paints += 1
+                if step > 0.0:
+                    self._next_paint = max(self._next_paint + step,
+                                           time.perf_counter() - step)
+            time.sleep(0.001 if self.animate_interval > 0.0 or self.animate_pattern else 0.01)
         user32.DestroyWindow(self.hwnd)
 
     def resize(self, width: int, height: int) -> None:

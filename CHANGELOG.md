@@ -30,6 +30,20 @@ Scope and honesty notes:
 
 ---
 
+## Unreleased
+
+* **Frame Generation shows the frames it generates, evenly (#203).** Of a
+  24 fps film at x4 about 80 frames a second reached the screen instead of 96,
+  and the gaps between them jumped. The waits between frames were rounded to
+  the system timer (up to 15.6 ms for a 10 ms step), so the next frame was
+  often dropped as late; and the step came from the source's last gap, while a
+  player on a 60 Hz clock shows a film as 50 and 33 ms in turn. The waits are
+  exact now, the step is the source's average gap, and a picture that comes a
+  little early waits for its turn instead of cutting the generated frames
+  short (up to half a gap; a regular source waits for nothing). Measured on an
+  RTX 5080, 119 Hz: 78% of the generated frames shown before, 97-100% now.
+  `tests/test_fg_cadence.py`.
+
 ## v3.0.0 - 2026-12-22 - A quick panel and a settings window
 
 * **3.0: a quick panel and a settings window.** The main page had grown to

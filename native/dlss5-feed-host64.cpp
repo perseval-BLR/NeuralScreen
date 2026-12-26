@@ -64,6 +64,7 @@
 #include <atomic>
 #include <chrono>
 #include "hdr_display.h"
+#include "fg_pace.h"
 #include "hdr_shaders.h"
 #include "dll_trust.h"
 #include "present_follow.h"
