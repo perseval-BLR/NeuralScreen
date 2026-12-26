@@ -7,7 +7,7 @@ A first launch therefore picks the largest ladder step whose page needs no
 scrolling. Since redesign B (v2.6.0) the folded main page fits a 1080p desktop
 at 1.0 - that is now required here - and the fit still steps down on a
 smaller one (since 3.0 the quick panel fits 720p too; the small case is a
-420 px work area).
+440 px work area - 420 until the NR version row of 3.0.1).
 
 Three properties, because each one is a different way to get this wrong:
 
@@ -51,7 +51,7 @@ DESKTOPS = (
     # 3.0: the quick panel fits a 720p work area at 1.0; the step-down case
     # is a smaller one (a docked or scaled-down screen).
     ("720p", 1280, 680, False),     # fits at 1.0 since the quick panel (3.0)
-    ("small", 1024, 420, True),     # must step down
+    ("small", 1024, 440, True),     # must step down
     ("1080p", 1920, 1032, False),   # fits at 1.0 since redesign B (#107)
     ("1440p", 2560, 1392, False),   # fits at 1.0, must not be touched
     ("4K", 3840, 2112, False),      # fits with room to spare, must not grow
