@@ -30,7 +30,7 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased
+## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 
 * **NR version: Full or Lite, on the quick panel. Full is the default.** 2.7.3
   switched RTX 50 cards to NVIDIA's new, smaller model without asking. It is
