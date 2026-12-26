@@ -4086,6 +4086,7 @@ del _lang, _extra
 # own captions.
 _V3_STRINGS = {
     "en": {
+        "sec_pins": "sections on the quick panel",
         "nav_processing": "processing", "nav_output": "capture and output",
         "nav_program": "program",
         "nav_picture": "Picture", "nav_smooth": "Smoothness",
@@ -4107,6 +4108,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Whole screen", "source_window_btn": "Window...",
     },
     "ru": {
+        "sec_pins": "разделы на быстрой панели",
         "nav_processing": "обработка", "nav_output": "захват и вывод",
         "nav_program": "программа",
         "nav_picture": "Картинка", "nav_smooth": "Плавность",
@@ -4128,6 +4130,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Весь экран", "source_window_btn": "Окно...",
     },
     "fr": {
+        "sec_pins": "sections du panneau rapide",
         "nav_processing": "traitement", "nav_output": "capture et sortie",
         "nav_program": "programme",
         "nav_picture": "Image", "nav_smooth": "Fluidité",
@@ -4149,6 +4152,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Plein écran", "source_window_btn": "Fenêtre...",
     },
     "de": {
+        "sec_pins": "Bereiche im Schnellmenü",
         "nav_processing": "Verarbeitung", "nav_output": "Aufnahme und Ausgabe",
         "nav_program": "Programm",
         "nav_picture": "Bild", "nav_smooth": "Flüssigkeit",
@@ -4170,6 +4174,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Ganzer Bildschirm", "source_window_btn": "Fenster...",
     },
     "es": {
+        "sec_pins": "secciones en el panel rápido",
         "nav_processing": "procesado", "nav_output": "captura y salida",
         "nav_program": "programa",
         "nav_picture": "Imagen", "nav_smooth": "Fluidez",
@@ -4191,6 +4196,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Pantalla completa", "source_window_btn": "Ventana...",
     },
     "it": {
+        "sec_pins": "sezioni nel pannello rapido",
         "nav_processing": "elaborazione", "nav_output": "cattura e uscita",
         "nav_program": "programma",
         "nav_picture": "Immagine", "nav_smooth": "Fluidità",
@@ -4212,6 +4218,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Schermo intero", "source_window_btn": "Finestra...",
     },
     "pt": {
+        "sec_pins": "secções no painel rápido",
         "nav_processing": "processamento", "nav_output": "captura e saída",
         "nav_program": "programa",
         "nav_picture": "Imagem", "nav_smooth": "Fluidez",
@@ -4233,6 +4240,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Tela inteira", "source_window_btn": "Janela...",
     },
     "pl": {
+        "sec_pins": "sekcje na szybkim panelu",
         "nav_processing": "przetwarzanie", "nav_output": "przechwytywanie i wyjście",
         "nav_program": "program",
         "nav_picture": "Obraz", "nav_smooth": "Płynność",
@@ -4254,6 +4262,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Cały ekran", "source_window_btn": "Okno...",
     },
     "uk": {
+        "sec_pins": "розділи на швидкій панелі",
         "nav_processing": "обробка", "nav_output": "захоплення і вивід",
         "nav_program": "програма",
         "nav_picture": "Картинка", "nav_smooth": "Плавність",
@@ -4275,6 +4284,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "Весь екран", "source_window_btn": "Вікно...",
     },
     "zh": {
+        "sec_pins": "快捷面板上的分区",
         "nav_processing": "处理", "nav_output": "捕获与输出", "nav_program": "程序",
         "nav_picture": "画面", "nav_smooth": "流畅度",
         "nav_tune": "微调", "nav_camera": "相机效果",
@@ -4295,6 +4305,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "整个屏幕", "source_window_btn": "窗口...",
     },
     "ja": {
+        "sec_pins": "クイックパネルのセクション",
         "nav_processing": "処理", "nav_output": "キャプチャと出力", "nav_program": "プログラム",
         "nav_picture": "画像", "nav_smooth": "滑らかさ",
         "nav_tune": "詳細調整", "nav_camera": "カメラ効果",
@@ -4315,6 +4326,7 @@ _V3_STRINGS = {
         "source_fullscreen_btn": "画面全体", "source_window_btn": "ウィンドウ...",
     },
     "ko": {
+        "sec_pins": "빠른 패널의 섹션",
         "nav_processing": "처리", "nav_output": "캡처 및 출력", "nav_program": "프로그램",
         "nav_picture": "화면", "nav_smooth": "부드러움",
         "nav_tune": "세부 조정", "nav_camera": "카메라 효과",

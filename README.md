@@ -56,6 +56,9 @@ Windows will probably warn you about an unknown publisher — the program is not
 signed with a paid certificate. Click *More info* → *Run anyway*, or use
 `NeuralScreen.vbs` next to it.
 
+To update, unpack the new version into its own folder and copy `config.json`
+there from the old one: the settings and your presets come with it.
+
 There is no installer: to remove the program, delete the folder. Autostart is
 the one thing written outside it — turn it off before you move or delete it.
 
@@ -95,8 +98,8 @@ that keeps the focus 2.5 s. Minimising the window pauses processing.
 ## The menu
 
 A quick panel: NR, FG and Camera tiles, the profiles as chips (**+** saves one), the strength, the FG step while FG is on,
-Screenshot / Record / Window, and **All settings** - a window with the sections below. The bar icon folds the panel
-into a bar at the top that stays over a game. The dot is green while NR runs.
+Screenshot / Record / Window, and **All settings** - a window with the sections below. **General** can put a button
+for any section on the quick panel, one click away. The dot is green while NR runs.
 
 - **Source** — the whole screen or one window, and which window.
 - **Profile** — how strong the effect is, from *Faithful* to *Extreme*;
@@ -134,7 +137,7 @@ into a bar at the top that stays over a game. The dot is green while NR runs.
 
 The window's other sections: **Smoothness** (FG, frame limit), **Fine tuning** (model, NR preset, Boost, NR passes), **Source**
 (monitor/GPU, HDR), **Media** (screenshots, recording, Spout2, frame counter, file conversion), **Keys**, **General** (tray, **Scale**,
-theme, **12** languages, **Notifications**, the author's YouTube and Boosty) and **Advanced** (**Process priority**, diagnostics).
+sections on the quick panel, theme, **12** languages, **Notifications**, the author's YouTube and Boosty) and **Advanced** (**Process priority**, diagnostics).
 
 ## NR runtimes
 

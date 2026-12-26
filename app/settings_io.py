@@ -927,6 +927,14 @@ def _validate_config(cfg: dict) -> dict:
             _fallback("menu_folds", folds, None,
                       f"is not a list of {'/'.join(MENU_FOLDS)}")
             cfg["menu_folds"] = None
+    # menu_pins: the settings sections with a button on the quick panel (#212).
+    pins = cfg.get("menu_pins")
+    if pins is not None and (not isinstance(pins, list)
+                             or not all(isinstance(p, str) and p in MENU_SECTIONS
+                                        for p in pins)):
+        _fallback("menu_pins", pins, None,
+                  f"is not a list of {'/'.join(MENU_SECTIONS)}")
+        cfg["menu_pins"] = None
 
     # theme: one of THEME_NAMES, anything else is the default.
     theme = cfg.get("theme")
@@ -1064,16 +1072,23 @@ def nr_preset(cfg: dict) -> str:
 
 #: The main page's fold-outs (redesign B, overlay_ui.layout).
 MENU_FOLDS = ("net", "tune", "camera", "colour", "source")
+#: The settings window's sections (overlay_ui.SETTINGS_TABS, which imports this
+#: module): the ones a quick-panel button can open.
+MENU_SECTIONS = ("picture", "smooth", "tune", "camera",
+                 "source", "media", "keys", "general", "advanced")
 
 
 def restore_menu_extras(menu, cfg: dict) -> None:
-    """Give a (new) menu back its open folds.
+    """Give a (new) menu back its open folds and its quick-panel sections.
 
     One place, because a menu is built three times over a session - at
     start-up and whenever the window is recreated."""
     folds = cfg.get("menu_folds")
     if isinstance(folds, list):
         menu.folds = {str(f) for f in folds if f in MENU_FOLDS}
+    pins = cfg.get("menu_pins")
+    if isinstance(pins, list):
+        menu.pins = [t for t in MENU_SECTIONS if t in pins]
 
 
 def _shipped_default(key: str, fallback):
@@ -1228,6 +1243,7 @@ def _menu_layout_payload(cfg: dict, params: dict, monitor: int, lang: str,
         "theme": menu.state.get("theme", "light"),
         # The open fold-outs (redesign B).
         "menu_folds": sorted(getattr(menu, "folds", ()) or ()),
+        "menu_pins": list(getattr(menu, "pins", ()) or ()),
         "lang": lang,
         "menu_offset": [int(menu.offset[0]), int(menu.offset[1])],
         "profile": cfg["profile"],

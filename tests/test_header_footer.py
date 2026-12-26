@@ -128,16 +128,16 @@ def main() -> int:
     menu.state["window_mode"] = False
     menu.page = "main"
 
-    # 5. The settings page: min and the window's close (#171) - Back is the
-    #    footer's, the "x" no longer duplicates it.
+    # 5. The settings page: Back (3.0.1, #211 - the footer has one too), min and
+    #    the window's close (#171), which is not a way back.
     menu.page = "settings"
     menu.settings_tab = "general"  # where the language and the theme live
     menu.layout(3840, 2160)
     icons = [i for i in menu.items if i.kind == "icon"]
     keys = [i.key for i in icons]
     print(f"settings header icons: {keys}")
-    if list(reversed(keys)) != ["min", "x"]:
-        failures.append(f"the settings header should be [min, x], got {keys}")
+    if list(reversed(keys)) != ["back", "min", "x"]:
+        failures.append(f"the settings header should be [back, min, x], got {keys}")
 
     # 6. The "x" is the program's close on every page, not a way back.
     close_icon = next((i for i in icons if i.key == "x"), None)
@@ -248,8 +248,8 @@ def main() -> int:
     menu.layout(3840, 2160)
     s_icons = [i.key for i in menu.items if i.kind == "icon"]
     print(f"settings page header icons: {s_icons}")
-    if list(reversed(s_icons)) != ["min", "x"]:
-        failures.append(f"the settings page header must be [min, x], "
+    if list(reversed(s_icons)) != ["back", "min", "x"]:
+        failures.append(f"the settings page header must be [back, min, x], "
                         f"got {s_icons}")
 
     print("=" * 60)

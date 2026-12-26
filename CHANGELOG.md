@@ -50,6 +50,14 @@ Scope and honesty notes:
   brightness. All of the camera works relative to the desktop's white now, and
   highlights above it stay. Checked on the shader; no HDR display here.
   `tests/test_hdr_shaders.py`.
+* **Sections on the quick panel (#212).** What took one click in 2.7 took two
+  or three in 3.0. Settings -> General now has "Sections on the quick panel":
+  each one picked there gets a button on the quick panel that opens the
+  settings window at it. None is picked by default. `tests/test_menu_v3.py`.
+* **Back in the settings window's header (#211).** Next to minimise and close,
+  where the way in is; the button at the bottom stays.
+* **README:** how to update and keep the settings (copy `config.json`), and
+  the collapsed bar, gone since 3.0, is no longer described.
 
 ## v3.0.0 - 2026-12-22 - A quick panel and a settings window
 

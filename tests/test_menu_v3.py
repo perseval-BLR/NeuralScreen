@@ -336,6 +336,59 @@ def main() -> int:
         failures.append("a narrow screen: expected a section drop-down "
                         "instead of the side column")
 
+    # 3b. Sections on the quick panel (#212): none until one is picked in
+    #     General; then one click opens the window at it, and it is kept.
+    if settings_io.MENU_SECTIONS != overlay_ui.SETTINGS_TABS:
+        failures.append("settings_io.MENU_SECTIONS is not the settings window's list")
+    menu = build()
+    if any(str(k).startswith("open_section:") for _kind, k in controls(menu, "main")):
+        failures.append("the quick panel has section buttons nobody asked for")
+    st = types.SimpleNamespace(cfg={}, display=types.SimpleNamespace(menu=menu))
+    for tab in ("tune", "smooth"):
+        controls(menu, "settings", "general")
+        chip = find(menu, "button", f"pin:{tab}")
+        if chip is None:
+            failures.append(f"General cannot put {tab} on the quick panel")
+            continue
+        for action in click(menu, chip):
+            commands.apply_menu_action(st, action)
+    controls(menu, "main")
+    row = [i.key for i in menu.items if str(i.key).startswith("open_section:")]
+    if row != ["open_section:smooth", "open_section:tune"]:
+        failures.append(f"the picked sections on the quick panel: {row}")
+    else:
+        click(menu, find(menu, "button", "open_section:tune"))
+        if (menu.page, menu.settings_tab) != ("settings", "tune"):
+            failures.append(f"the Fine tuning button opened {menu.page}/{menu.settings_tab}")
+        menu.layout(3840, 2160)
+        click(menu, find(menu, "icon", "back"))
+        if menu.page != "main":
+            failures.append("Back in the settings header did not return to the quick panel")
+    if st.cfg.get("menu_pins") != ["smooth", "tune"]:
+        failures.append(f"the picked sections were not kept: {st.cfg}")
+    fresh = build()
+    settings_io.restore_menu_extras(fresh, st.cfg)
+    if fresh.pins != ["smooth", "tune"]:
+        failures.append(f"a new menu came up with {fresh.pins}")
+    controls(menu, "settings", "general")
+    click(menu, find(menu, "button", "pin:tune"))
+    if menu.pins != ["smooth"]:
+        failures.append(f"a second click did not take the section off: {menu.pins}")
+    # Every section picked, in every language: nothing past the panel's edge,
+    # and the quick panel still fits a 1080p screen.
+    for lang in STRINGS:
+        full = overlay_ui.OverlayMenu(
+            1.0, lambda size, mono=False, bold=False, L=lang:
+            fonts.load(size, mono=mono, bold=bold, lang=L))
+        full.set_state(dict(STATE, lang=lang))
+        full.visible, full.lang = True, lang
+        full.pins = list(overlay_ui.SETTINGS_TABS)
+        controls(full, "main", size=(1920, 1080))
+        out = [i.key for i in full.items if not full.panel_rect.contains(i.rect)]
+        if out or full._max_scroll:
+            failures.append(f"{lang}: the quick panel with every section: {out}, "
+                            f"scroll {full._max_scroll}")
+
     # 4. The author's links.
     menu = build()
     controls(menu, "settings", "general")

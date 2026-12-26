@@ -1553,6 +1553,10 @@ def apply_menu_action(st, action: tuple) -> None:
         # kept so the panel opens the way it was left.
         st.cfg["menu_folds"] = [str(f) for f in (action[1] or [])
                                 if f in settings_io.MENU_FOLDS]
+    elif kind == "menu_pins":
+        # The sections with a button on the quick panel (#212).
+        st.cfg["menu_pins"] = [str(t) for t in (action[1] or [])
+                               if t in settings_io.MENU_SECTIONS]
     elif kind == "nr_passes":
         try:
             passes = int(action[1])

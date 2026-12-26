@@ -587,6 +587,9 @@ class OverlayMenu:
         #: to do one thing, and being returned to last week's tab is not
         #: what anyone wants from it.
         self.settings_tab = SETTINGS_TABS[0]
+        #: The sections with a button of their own on the quick panel (#212),
+        #: picked in General and kept in the config.
+        self.pins: list[str] = []
         #: Where Back on the window list and the conversion page returns to.
         self._return_page = "main"
         self._stats_rect = pygame.Rect(0, 0, 0, 0)
@@ -1234,7 +1237,9 @@ class OverlayMenu:
         # it replaced could be left invisible with NR off (user, 22.12).
         order = (["help", "gear", "min", "x"]
                  if self.page == "main"
-                 else ["min", "x"] if self.page == "settings"
+                 # Back up here too (#211: the way in is on this bar, so it is
+                 # where the way out was looked for); the footer keeps its own.
+                 else ["back", "min", "x"] if self.page == "settings"
                  else [])  # the windows page: no header icons at all - the
         # Back button in the footer is the only way out (user rule 10.09).
         # Laid out right to left: the right edge is the last icon.
@@ -2052,6 +2057,14 @@ class OverlayMenu:
                       f"{step_now:g}", [f"{v:g}" for v in SCALE_STEPS],
                       labels=[f"{int(round(v * 100))}%" for v in SCALE_STEPS])
             items[-1].extra["state_default"] = "1"
+            # The sections with a button on the quick panel (#212): one chip
+            # each, filled while it is there. All of them in one place, so it
+            # works the same with the side column and without it.
+            section(s.get("sec_pins", "sections on the quick panel"), "general")
+            if show:
+                cy = self._chip_row(items, pad, inner_w, cy, [
+                    (f"pin:{t}", s.get(f"nav_{t}", t), t in self.pins)
+                    for t in SETTINGS_TABS]) + gap
             # No extra gap here: segmented() already ends with one, and
             # section() opens with its own - three stacked was a hole
             # (user, 13.09: the padding below is excessive).
@@ -2560,6 +2573,12 @@ class OverlayMenu:
                                                                   "recording_finalizing")))}))
                         x += cw
                     cy += act_h + self._u(8)
+                if self.pins:
+                    # The sections the user keeps here (#212): each opens the
+                    # settings window at itself, one click instead of two.
+                    cy = self._chip_row(items, pad, inner_w, cy, [
+                        (f"open_section:{t}", s.get(f"nav_{t}", t), False)
+                        for t in self.pins]) + self._u(8)
 
         # The settings window's side column (3.0): the group titles and one
         # row per section. Built last so no section measures it as content,
@@ -3170,6 +3189,8 @@ class OverlayMenu:
         """The header: help, settings, collapse, and the window's close."""
         if key == "help":
             return [("button", "github")]
+        if key == "back":
+            return self._action_click("back")
         if key == "gear":
             self.page = "settings"
             self.scroll = 0
@@ -3231,22 +3252,28 @@ class OverlayMenu:
 
         The chosen one is filled. The last chip, "+", saves the current
         picture as a new preset - the same action as "Save preset"."""
+        self._chip_row(items, pad, inner_w, y, [
+            ("save_preset", "+", False) if name is None
+            else (f"profile_pick:{name}", str(name), str(name) == current)
+            for name in list(profiles) + [None]])
+
+    def _chip_row(self, items: list, pad: int, inner_w: int, y: int,
+                  chips: list) -> int:
+        """Small rounded buttons - (key, label, filled) - wrapped into rows.
+        Returns the bottom of the last row."""
         h = self._u(CTRL_H)
         gap = self._u(6)
         x = pad
-        for name in list(profiles) + [None]:
-            label = "+" if name is None else str(name)
+        for key, label, filled in chips:
             cw = min(inner_w, self._small_font.size(label)[0] + self._u(24))
             if x > pad and x + cw > pad + inner_w:
                 x = pad
                 y += h + gap
-            key = "save_preset" if name is None else f"profile_pick:{name}"
             items.append(Item("button", key, pygame.Rect(x, y, cw, h),
                               extra={"label": label, "small": True,
-                                     "chip": True,
-                                     "filled": name is not None
-                                     and str(name) == current}))
+                                     "chip": True, "filled": filled}))
             x += cw + gap
+        return y + h
 
     def _profile_modified(self) -> bool:
         """Do the live values still match the profile they came from?
@@ -3289,6 +3316,16 @@ class OverlayMenu:
         window-mode exit, same as the Num5 hotkey)."""
         if key.startswith("profile_pick:"):
             return [("profile", key.split(":", 1)[1])]
+        if key.startswith("open_section:"):
+            self.settings_tab = key.split(":", 1)[1]
+            return self._icon_click("gear")
+        if key.startswith("pin:"):
+            tab = key.split(":", 1)[1]
+            on = set(self.pins) ^ {tab}
+            # In the settings window's own order, whatever order they were
+            # picked in: the row must not reshuffle as it grows.
+            self.pins = [t for t in SETTINGS_TABS if t in on]
+            return [("menu_pins", list(self.pins))]
         if key == "source_pick":
             # Back to the whole screen when a window is processed, the window
             # list otherwise - the two halves of the old source switch.
@@ -4861,6 +4898,14 @@ class OverlayMenu:
                              (cx + d, cy + d), lw)
             pygame.draw.line(surface, _rgb(col), (cx + d, cy - d),
                              (cx - d, cy + d), lw)
+        elif item.key == "back":
+            half = max(5, self._u(7))
+            head = max(3, self._u(5))
+            pygame.draw.line(surface, _rgb(col), (cx - half, cy), (cx + half, cy), lw)
+            pygame.draw.line(surface, _rgb(col), (cx - half, cy),
+                             (cx - half + head, cy - head), lw)
+            pygame.draw.line(surface, _rgb(col), (cx - half, cy),
+                             (cx - half + head, cy + head), lw)
         elif item.key == "min":
             # The collapse button: a short horizontal bar, like a window's
             # minimise glyph.
