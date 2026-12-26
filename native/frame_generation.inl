@@ -386,7 +386,7 @@ static void FgPresenter()
             when.QuadPart = -(std::max)(1LL, static_cast<long long>(left * 1e7));
             SetWaitableTimer(timer, &when, 0, nullptr, nullptr, FALSE);
             const HANDLE any[] = {timer, g_fg.slot_event, g_fg.stop_event};
-            WaitForMultipleObjects(3, any, FALSE, 100);
+            if (WaitForMultipleObjects(3, any, FALSE, 100) == WAIT_FAILED) Sleep(1);
         }
     };
     double free_at = 0.0;   // when the slot before this one ends

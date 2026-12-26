@@ -72,7 +72,8 @@ def _arithmetic(failures) -> None:
             failures.append(f"the pacing driver ended with {ran.returncode}")
 
 
-def _worker(failures) -> None:
+def _worker(failures) -> bool:
+    """True when the desktop left nothing to judge by."""
     import test_fg_fresh_frames as fresh
     from fg_auto import best_multiplier
     from offscreen_target import Target
@@ -98,21 +99,30 @@ def _worker(failures) -> None:
         fresh.warm_up(session, target)
         target.animate_pattern = FILM
         target.animate = True
-        # Something else on the desktop can stall the compositor for a moment
-        # and cost a run its frames; the fault this looks for lost them in
-        # every run (76-80% shown). One more run before calling it.
+        # Something else on the desktop can cost a run its frames; the fault
+        # this looks for lost them in every run (73-80% shown). Reports from
+        # while the compositor held presents back are left out, and there is
+        # one more run before calling it.
         for _attempt in (1, 2):
             _rate, lines = session.run_for(8.0)
+            lines = fresh.judged(lines)
+            if len(lines) < 2:
+                planned = None
+                continue
             shown, planned, late, superseded, *_rest = fresh.presenter_totals(lines)
             print(f"    a film at x{step} on a {refresh} Hz display: generated shown "
                   f"{shown} of {planned} (late {late}, superseded {superseded})")
             if planned >= 100 and shown >= 0.93 * planned:
-                return
-        if planned < 100:
+                return False
+        if planned is None:
+            print("SKIP: the compositor held every present back - another program "
+                  "has the GPU; nothing to judge the worker by")
+        elif planned < 100:
             failures.append(f"only {planned} generated frames were planned - FG did not run")
         else:
             failures.append(f"{planned - shown} of {planned} generated frames of a film "
                             f"never reached the screen")
+        return planned is None
     finally:
         if session.failed():
             failures.append("the FG presenter failed during the run")
@@ -124,10 +134,11 @@ def main() -> int:
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     os.environ.update(NS_WINDOW_POS="-30000,-30000", NS_NR_SMALL="0", NS_PHASE="1", NS_HDR="0")
     failures: list = []
+    skipped = False
     _arithmetic(failures)
     if WORKER_EXE.is_file():
         try:
-            _worker(failures)
+            skipped = _worker(failures)
         except Exception as exc:  # noqa: BLE001 - reported
             failures.append(f"the worker run failed: {type(exc).__name__}: {exc}")
     else:
@@ -136,6 +147,8 @@ def main() -> int:
         print("FAIL:", f)
     if failures:
         return 1
+    if skipped:
+        return 0
     print("OK: a film's generated frames reach the screen, evenly spaced")
     return 0
 

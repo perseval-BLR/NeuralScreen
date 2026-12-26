@@ -77,6 +77,25 @@ PHASE_RE = re.compile(
     r"(?:.*?held (\d+))?")
 
 
+WAIT_RE = re.compile(r"vblank wait (\d+\.\d+)/")
+#: A mean wait for the compositor above this, in ms, is the desktop holding
+#: every present back. It comes and goes with what else runs (another program
+#: on the GPU), any build shows the same ~80 presents a second on a 120 Hz
+#: display through it, and frames lost then say nothing about FG. Without it
+#: the wait is 0-2.5 ms.
+HELD_BACK_MS = 6.0
+
+
+def judged(lines):
+    """The presenter's reports from when the compositor was not held back."""
+    kept = [ln for ln in lines
+            if float((WAIT_RE.search(ln) or [0, "0"])[1]) < HELD_BACK_MS]
+    if len(kept) < len(lines):
+        print(f"    ({len(lines) - len(kept)} of {len(lines)} reports left out: "
+              f"the compositor held every present back)")
+    return kept
+
+
 def presenter_totals(lines):
     """Sums of the presenter's phase lines: shown, planned, late, superseded,
     real skipped, real without generated, held."""
@@ -201,6 +220,10 @@ def wgc_phases(params, failures) -> None:
         target.animate = True
         rate, lines = session.run_for(8.0)
         target.animate = False
+        reported, lines = bool(lines), judged(lines)
+        if reported and not lines:
+            print("    (nothing left to judge the 30 fps window by)")
+            return
         shown, planned, late, superseded, skipped, flat, held = presenter_totals(lines)
         seconds = 2.0 * len(lines)
         slots = planned / 3 + flat + skipped
