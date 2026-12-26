@@ -43,6 +43,13 @@ Scope and honesty notes:
   short (up to half a gap; a regular source waits for nothing). Measured on an
   RTX 5080, 119 Hz: 78% of the generated frames shown before, 97-100% now.
   `tests/test_fg_cadence.py`.
+* **The camera keeps HDR (#211).** Small sensor cut everything above 80 nits
+  on an HDR picture - white included, so the whole screen read as washed-out
+  SDR - and with Frame Generation or in an HDR recording the vignette, the
+  noise and the sensor worked on the HDR10 code values as if they were
+  brightness. All of the camera works relative to the desktop's white now, and
+  highlights above it stay. Checked on the shader; no HDR display here.
+  `tests/test_hdr_shaders.py`.
 
 ## v3.0.0 - 2026-12-22 - A quick panel and a settings window
 

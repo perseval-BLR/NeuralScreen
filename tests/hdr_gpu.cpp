@@ -14,6 +14,7 @@
 #include <cstring>
 #include "../native/hdr_shaders.h"
 #include "../native/hdr_display.h"
+#include "../native/lens_shader.h"
 using Microsoft::WRL::ComPtr;
 using namespace DirectX::PackedVector;
 constexpr UINT W = 17, H = 9; // also exercises dispatch bounds
@@ -62,7 +63,7 @@ static void dispatch(const char *shader, std::vector<ID3D11Texture2D*> inputs,
     ComPtr<ID3D11UnorderedAccessView> uav; hr(dev->CreateUnorderedAccessView(out,nullptr,&uav));
     // A constant buffer is whole 16-byte registers: `size` is the caller's
     // struct, padded with zeroes (a field the caller does not pass reads 0).
-    std::array<unsigned char,32> bytes{}; check(size<=bytes.size(),"constants too large");
+    std::array<unsigned char,64> bytes{}; check(size<=bytes.size(),"constants too large");
     memcpy(bytes.data(),constants,size);
     D3D11_BUFFER_DESC bd={}; bd.ByteWidth=(size+15)/16*16; bd.Usage=D3D11_USAGE_DEFAULT; bd.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
     D3D11_SUBRESOURCE_DATA data={bytes.data(),0,0}; ComPtr<ID3D11Buffer> cb; hr(dev->CreateBuffer(&bd,&data,&cb));
@@ -71,6 +72,64 @@ static void dispatch(const char *shader, std::vector<ID3D11Texture2D*> inputs,
     ctx->CSSetUnorderedAccessViews(0,1,uav.GetAddressOf(),nullptr);
     ctx->Dispatch((W+7)/8,(H+7)/8,1);
     ctx->ClearState();
+}
+// The camera on an HDR target (#211). White here is 200 nits (2.5 in scRGB):
+// the small sensor's tone is a tone of the SDR range, so white keeps its
+// brightness and a highlight above it stays above it. It used to clamp at 1.0
+// - 80 nits - on scRGB, and to take PQ code values for display terms on HDR10.
+static float from_pq(float code)
+{
+    const double p=std::pow((double)code,1.0/78.84375);
+    return (float)std::pow((std::max)(p-.8359375,0.0)/(18.8515625-18.6875*p),1.0/.1593017578125);
+}
+static float to_pq(float linear)
+{
+    const double y=std::pow((double)linear,.1593017578125);
+    return (float)std::pow((.8359375+18.8515625*y)/(1+18.6875*y),78.84375);
+}
+static void lens_checks()
+{
+    struct Lens { UINT w,h; float rect,fish,noise; UINT seed,flags; float vignette,aberration,sensor,
+                  saturation,exposure,contrast,warmth,tint,white; };
+    const float white=2.5f;
+    // Black, a mid grey, SDR white, and highlights of 400 and 1000 nits.
+    const float nits[]={0.f,40.f,200.f,400.f,1000.f};
+    std::vector<HALF> scrgb(W*H*4);
+    std::vector<UINT> pq(W*H);
+    for(UINT i=0;i<W*H;++i) {
+        const float n=nits[i%5];
+        for(UINT c=0;c<3;++c) scrgb[i*4+c]=XMConvertFloatToHalf(n/80.f);
+        scrgb[i*4+3]=XMConvertFloatToHalf(1.f);
+        const UINT code=(UINT)(to_pq(n/10000.f)*1023.f+.5f);
+        pq[i]=code | code<<10 | code<<20 | 3u<<30;
+    }
+    auto linIn=texture(DXGI_FORMAT_R16G16B16A16_FLOAT,scrgb.data(),8);
+    auto linOut=texture(DXGI_FORMAT_R16G16B16A16_FLOAT,nullptr,8,true);
+    auto pqIn=texture(DXGI_FORMAT_R10G10B10A2_UNORM,pq.data(),4);
+    auto pqOut=texture(DXGI_FORMAT_R10G10B10A2_UNORM,nullptr,4,true);
+    for(float sensor : {.2f,1.f}) {
+        Lens k={}; k.w=W; k.h=H; k.rect=k.fish=1000; k.sensor=sensor; k.white=white;
+        float got[2][5];
+        k.flags=2; dispatch(kLensHlsl,{linIn.Get()},linOut.Get(),&k,sizeof(k));
+        auto a=read(linOut.Get(),8);
+        k.flags=4; dispatch(kLensHlsl,{pqIn.Get()},pqOut.Get(),&k,sizeof(k));
+        auto b=read(pqOut.Get(),4);
+        for(UINT i=0;i<5;++i) {
+            got[0][i]=XMConvertHalfToFloat(((const HALF*)a.data())[i*4])*80.f;
+            got[1][i]=from_pq((((const UINT*)b.data())[i]&1023)/1023.f)*10000.f;
+        }
+        for(int t=0;t<2;++t) {
+            printf("small sensor %.0f%% on %s: 0/40/200/400/1000 nits -> %.1f/%.0f/%.0f/%.0f/%.0f\n",
+                   sensor*100,t ? "HDR10" : "scRGB",got[t][0],got[t][1],got[t][2],got[t][3],got[t][4]);
+            check(got[t][0]<.5f,"the small sensor lifted black on an HDR target");
+            check(std::abs(got[t][2]-200)<8,"the small sensor moved SDR white on an HDR target (#211)");
+            check(got[t][3]>300 && got[t][4]>got[t][3]*1.8f,"the small sensor cut the HDR highlights (#211)");
+            check(got[t][1]>15 && got[t][1]<70,"the small sensor lost the middle grey on an HDR target");
+        }
+        // The same picture must come out of both targets.
+        for(UINT i=1;i<5;++i)
+            check(std::abs(got[0][i]-got[1][i])<.04f*got[0][i]+1.f,"the camera looks different on scRGB and HDR10");
+    }
 }
 int main()
 {
@@ -283,9 +342,10 @@ int main()
             }
         }
         cap.hdr=0;
+        lens_checks();
         auto display=QueryHdrDisplay(MonitorFromPoint(POINT{0,0},MONITOR_DEFAULTTOPRIMARY));
         printf("Display probe: HDR=%d, SDR white=%.1f nits\n",display.enabled,display.white*80);
-        puts("PASS: HDR shader compilation, highlights, signed gamut, zero-edit identity, capture/output size mismatch (clipped, filled), bypass, wipe, finite edits, SDR output, channel order, 180 rotation in capture and composite (#47) and SDR-FP16 white (#99) (WARP)");
+        puts("PASS: HDR shader compilation, highlights, signed gamut, zero-edit identity, capture/output size mismatch (clipped, filled), bypass, wipe, finite edits, SDR output, channel order, 180 rotation in capture and composite (#47) SDR-FP16 white (#99) and the camera on HDR targets (#211) (WARP)");
         return 0;
     } catch(const std::exception &e) { fprintf(stderr,"FAIL: %s\n",e.what()); return 1; }
 }
