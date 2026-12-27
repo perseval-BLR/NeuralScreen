@@ -39,7 +39,7 @@ Scope and honesty notes:
   unit, as good as zero. A picture moving 24 px a frame at x4 now shows at 6,
   12 and 18 px in between; before, only at 0 and 24. Frame Generation without
   Lite measures motion itself, was not affected and is unchanged.
-  `tests/test_fg_lite_motion.py` checks positions on the generated pixels.
+  `tests/test_fg_motion.py` checks positions on the generated pixels.
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 

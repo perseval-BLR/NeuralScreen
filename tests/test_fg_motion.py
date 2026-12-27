@@ -1,4 +1,4 @@
-r"""FG Lite's generated frames show the movement in between (#203).
+r"""Generated frames show the movement in between, with FG Lite and without (#203).
 
 The report: "the number is higher, but there is no frame generation to be
 seen". FG Lite was on. DLSS-G's preset C places its frames by the motion field
@@ -8,15 +8,18 @@ of the two. The counters were right - the frames were made and shown - so
 nothing that counts frames could see it.
 
 Checked here, on the pixels (NS_FG_DUMP): a textured picture pans at a film's
-24 fps in a captured window, FG Lite x4 runs on the worker's own optical flow,
-and each generated frame has to sit at 1/4, 1/2 and 3/4 of the step. Twice:
-NR off at full size, and NR on at half the work size, where the motion field is
-smaller than the picture.
+24 fps in a captured window, FG x4 runs on the worker's own optical flow, and
+each generated frame has to sit at 1/4, 1/2 and 3/4 of the step:
+
+* FG Lite with NR off at full size, and with NR on at half the work size, where
+  the motion field is smaller than the picture;
+* the full preset, NR off. It measures motion itself, which is why it worked
+  through the wrong unit - and why only the picture can tell when it stops.
 
 Shows nothing: the worker's window is off every monitor and the target is a
 ghost (tests/offscreen_target.py). Needs an RTX GPU with DLSS-G and NVOFA.
 
-Run:  runtime\python.exe tests\test_fg_lite_motion.py
+Run:  runtime\python.exe tests\test_fg_motion.py
 """
 import ctypes
 import os
@@ -44,6 +47,7 @@ GW, GH = 320, 180
 STEP = 24          # px the picture moves per film frame
 MULT = 4
 TOLERANCE = 1.5    # px
+ATTEMPTS = 3
 ENV = {"NS_WINDOW_POS": "-30000,-30000", "NS_NR_SMALL": "0", "NS_HDR": "0",
        "NS_MOTION_BACKEND": "nvofa"}
 
@@ -71,7 +75,9 @@ class _BitmapInfo(ctypes.Structure):
 class Panning(offscreen_target.Target):
     """The capture target with a picture that moves STEP px right per paint."""
 
-    picture = np.dstack([_texture(W * 2, H), np.full((H, W * 2), 255, np.uint8)])
+    # The same picture twice, side by side: the pan wraps without a jump. A jump
+    # is a scene cut, and FG rightly generates nothing across one.
+    picture = np.tile(np.dstack([_texture(W, H), np.full((H, W), 255, np.uint8)]), (1, 2, 1))
     turns = 0
 
     def _paint(self):
@@ -93,16 +99,16 @@ def _shift(real: np.ndarray, other: np.ndarray) -> float:
     return cv2.phaseCorrelate(a, b, window)[0][0]
 
 
-def _run(label: str, work, nr: bool, failures: list) -> bool:
-    """True when FG Lite cannot run on this machine."""
+def _run(label: str, work, nr: bool, lite: bool, failures: list) -> bool:
+    """True when FG cannot run on this machine."""
     from pipeline import shutdown_worker, start_worker
     from protocol import (SharedFrameBuffer, send_frame, send_gray,
                           send_motion_size, send_wgc, send_window)
     from settings_io import PROFILES
-    dump = Path(tempfile.mkdtemp(prefix="ns-fg-lite-"))
+    dump = Path(tempfile.mkdtemp(prefix="ns-fg-motion-"))
     before = {k: os.environ.get(k) for k in (*ENV, "NS_FG_DUMP")}
     os.environ.update(ENV, NS_FG_DUMP=str(dump))
-    target = Panning(W, H, name="NsFgLiteMotion", ghost=True)
+    target = Panning(W, H, name="NsFgMotion", ghost=True)
     shm = SharedFrameBuffer(W, H)
     scaled = work != (W, H)
     try:
@@ -128,7 +134,7 @@ def _run(label: str, work, nr: bool, failures: list) -> bool:
                 send_frame(worker, index, None, motion, index == 0, index,
                            no_color=True, motion_small=True, bypass=not nr,
                            worker_scene=True, frame_generation=True,
-                           frame_multiplier=MULT, fg_lite=True)
+                           frame_multiplier=MULT, fg_lite=lite)
                 reader.recv(index, timeout=10.0)
                 index += 1
                 time.sleep(1 / 120)
@@ -138,8 +144,9 @@ def _run(label: str, work, nr: bool, failures: list) -> bool:
         if any("[nvofa] unavailable" in ln or "[fg] CreateFeature failed" in ln
                for ln in log):
             return True
-        if not any("[fg] 4x enabled" in ln and "lite" in ln for ln in log):
-            failures.append(f"{label}: FG Lite never started at 4x - nothing was tested")
+        if not any("[fg] 4x enabled" in ln and ("lite (preset C)" in ln) == lite
+                   for ln in log):
+            failures.append(f"{label}: this preset never started at 4x - nothing was tested")
             return False
         frames = [dump / f"fg-30-{k}.raw" for k in range(MULT)]
         if not all(p.is_file() and p.stat().st_size == W * H * 4 for p in frames):
@@ -174,15 +181,25 @@ def main() -> int:
         return 0
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     failures: list = []
-    for label, work, nr in (("NR off", (W, H), False),
-                            ("NR on, half work size", (W // 2, H // 2), True)):
-        if _run(label, work, nr, failures):
-            print("SKIP: no DLSS-G or no optical flow on this GPU")
-            return 0
+    for label, work, nr, lite in (
+            ("FG Lite, NR off", (W, H), False, True),
+            ("FG Lite, NR on, half work size", (W // 2, H // 2), True, True),
+            ("FG, NR off", (W, H), False, False)):
+        # One slot is looked at, and on a loaded machine the target's own paint
+        # can come 100 ms late: FG rightly generates nothing across such a gap.
+        # A preset that does not generate movement fails every time.
+        for _attempt in range(ATTEMPTS):
+            found: list = []
+            if _run(label, work, nr, lite, found):
+                print("SKIP: no DLSS-G or no optical flow on this GPU")
+                return 0
+            if not found:
+                break
+        failures += found
     for line in failures:
         print("FAIL:", line)
     if not failures:
-        print("PASS: FG Lite's frames show the movement in between")
+        print("PASS: the generated frames show the movement in between")
     return 1 if failures else 0
 
 
