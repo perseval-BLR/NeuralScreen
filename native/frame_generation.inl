@@ -830,7 +830,18 @@ static bool FgPresent(VideoState &v, ID3D12Resource *color, D3D12_RESOURCE_STATE
     for (int i = 0; i < 4; ++i)
         opt.cameraViewToClip[i][i] = opt.clipToCameraView[i][i] = opt.clipToLensClip[i][i] =
         opt.clipToPrevClip[i][i] = opt.prevClipToClip[i][i] = 1.0f;
-    opt.mvecScale[0] = 1.f / v.w; opt.mvecScale[1] = 1.f / v.hgt;
+    // The unit of the motion field. The SDK header says "normalize to [-1,1]",
+    // but the 310.9.16 runtime reads pixels of the motion texture: under 1/w a
+    // 24 px step arrives as 0.02 px. FG Lite places its frames by these vectors
+    // alone, so it repeated or cross-faded the real frames on either side and
+    // no new position ever reached the screen (#203); at 1 they land at 1/4,
+    // 1/2 and 3/4 of the step, with a reduced work size too.
+    // The full preset measures its own motion: the same frames come out with
+    // the scale at 0. Real vectors were no clear gain there (error around a
+    // moving object 1.0 -> 1.7-2.0 of 255 at 24 px a frame, 4.0 -> 3.6-3.9 at
+    // 48), so it keeps what it was released with.
+    opt.mvecScale[0] = g_fg_lite ? 1.f : 1.f / v.w;
+    opt.mvecScale[1] = g_fg_lite ? 1.f : 1.f / v.hgt;
     opt.cameraUp[1] = opt.cameraRight[0] = opt.cameraFwd[2] = 1;
     opt.cameraNear = 0.1f; opt.cameraFar = 1000; opt.cameraFOV = 1;
     opt.cameraAspectRatio = float(g_fg.w) / g_fg.height;

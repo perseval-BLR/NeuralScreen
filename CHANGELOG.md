@@ -30,6 +30,17 @@ Scope and honesty notes:
 
 ---
 
+## Unreleased
+
+* **FG Lite generates movement (#203).** With "FG Lite" on, the generated
+  frames were the real frame before, the one after, or a cross-fade of the two:
+  the FPS counter rose and the motion looked the same. DLSS-G's preset C places
+  its frames by the motion field it is given, and it was given in the wrong
+  unit, as good as zero. A picture moving 24 px a frame at x4 now shows at 6,
+  12 and 18 px in between; before, only at 0 and 24. Frame Generation without
+  Lite measures motion itself, was not affected and is unchanged.
+  `tests/test_fg_lite_motion.py` checks positions on the generated pixels.
+
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 
 * **NR version: Full or Lite, on the quick panel. Full is the default.** 2.7.3
