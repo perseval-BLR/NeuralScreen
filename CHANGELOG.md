@@ -54,6 +54,10 @@ Scope and honesty notes:
   worker took "no fresh brightness" for a failure and exited, and did it again
   after each restart until the window repainted. The channel now opens with the
   picture already captured (`tests/test_gray_opens_still.py`).
+* **Out of video memory at a high FG multiplier steps down.** At 6x of a 4K
+  screen Frame Generation holds about 0.75 GB of frames. When they did not fit,
+  FG switched itself off; now it tries the next lower multiplier, as it already
+  did for a multiplier the card refuses (`tests/test_fg_fault.py`).
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 

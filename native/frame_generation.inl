@@ -196,6 +196,15 @@ static void CloseFgResources()
     g_fg.w = g_fg.height = 0;
 }
 
+// Off for this session, with the line the client reads the verdict from
+// (settings_io.FG_VERDICT_FAIL).
+static void FgGiveUp(const char *why)
+{
+    Log("[fg] presenter failed: %s - Frame Generation off", why);
+    CloseFgResources();
+    g_fg.failed = true;
+}
+
 // The presenter has its own command list/allocator/fence. The producer never
 // waits for frame pacing. Slots being displayed cannot be recycled by it.
 // It submits on the present queue - the swap chain's own - so a frame due on
@@ -619,19 +628,23 @@ static bool EnsureFg(VideoState &v, DXGI_FORMAT format)
     auto b = Transition(g_fg.depth.tex, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
     h.list->ResourceBarrier(1, &b);
     if (!WaitFenceValue(h.fence, EndCommands(), 30000)) return false;
+    // Four full-size frames per generated one: 6x of 4K is ~800 MB. Memory that
+    // is not there for this step may be there for a lower one, so running out
+    // steps down like a refusal instead of ending Frame Generation.
+    auto no_memory = [] { g_fg_retry = FgStepDown(static_cast<unsigned>(E_OUTOFMEMORY)); return false; };
     for (unsigned i = 0; i < g_fg_count; ++i)
     {
         g_fg.output[i].attach(MakeTex(w, height, format, true));
-        if (!g_fg.output[i]) return false;
+        if (!g_fg.output[i]) return no_memory();
     }
     for (auto &slot : g_fg.slots)
     {
-        slot.real.attach(MakeTex(w, height, format, false));
-        if (!slot.real) return false;
+        slot.real.attach(TestFailureOnce("fg-alloc") ? nullptr : MakeTex(w, height, format, false));
+        if (!slot.real) return no_memory();
         for (unsigned i = 0; i < g_fg_count; ++i)
         {
             slot.interpolated[i].attach(MakeTex(w, height, format, true));
-            if (!slot.interpolated[i]) return false;
+            if (!slot.interpolated[i]) return no_memory();
         }
     }
     if (!BeginCommands()) return false;

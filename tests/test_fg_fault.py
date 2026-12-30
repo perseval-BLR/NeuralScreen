@@ -37,7 +37,7 @@ W, H = 640, 360
 GW, GH = 160, 90
 
 
-def _run(stage: str, failures: list) -> None:
+def _run(stage: str, failures: list, multiplier: int = 2) -> str:
     from pipeline import shutdown_worker, start_worker
     from protocol import send_frame, send_motion_size, send_wgc, send_window
     from settings_io import PROFILES
@@ -62,7 +62,8 @@ def _run(stage: str, failures: list) -> None:
         i = 0
         while time.perf_counter() < end:
             send_frame(worker, i, None, motion, i == 0, i, no_color=True,
-                       motion_small=True, frame_generation=True, frame_multiplier=2)
+                       motion_small=True, frame_generation=True,
+                       frame_multiplier=multiplier)
             reader.recv(i, timeout=10.0)
             i += 1
         alive = worker.poll() is None
@@ -75,12 +76,13 @@ def _run(stage: str, failures: list) -> None:
     if f"injecting failure at stage={stage}" not in text:
         if "[fg]" in text and "load failed" in text and not failures:
             print(f"SKIP: Frame Generation did not run here (DLSS-G unavailable)")
-            return
+            return ""
         failures.append(f"{stage}: the fault was never raised")
-    elif "(caught)" not in text:
+    elif stage.endswith("-fault") and "(caught)" not in text:
         failures.append(f"{stage}: the fault was not caught")
     if not alive:
         failures.append(f"{stage}: the worker did not survive the fault")
+    return text
 
 
 def main() -> int:
@@ -94,6 +96,10 @@ def main() -> int:
     failures: list = []
     for stage in ("fg-create-fault", "fg-evaluate-fault"):
         _run(stage, failures)
+    # Out of video memory at 4x: a lower step is tried, FG is not switched off.
+    text = _run("fg-alloc", failures, multiplier=4)
+    if text and ("[fg] 3x enabled" not in text or "[fg] displayed" not in text):
+        failures.append("fg-alloc: no memory for 4x ended Frame Generation - 3x never ran")
     for f in failures:
         print("FAIL:", f)
     if failures:
