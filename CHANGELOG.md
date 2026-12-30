@@ -30,7 +30,7 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased
+## v3.0.3 - 2026-12-30 - Frame Generation without torn patches
 
 * **Frame Generation no longer tears the picture (#203).** 3.0.2 gave DLSS-G
   the motion field made for NR, and that one leaves out vectors where the
