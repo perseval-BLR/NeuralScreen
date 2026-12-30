@@ -46,19 +46,23 @@ static bool EnsurePresentFormat(bool hdr, bool pq)
     g_present_space_set = true;
     g_present_space = space;
     UINT support = 0;
-    if (FAILED(g_present_swap->CheckColorSpaceSupport(space, &support)) ||
+    if ((pq && TestFailureOnce("hdr-space")) ||
+        FAILED(g_present_swap->CheckColorSpaceSupport(space, &support)) ||
         !(support & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT) ||
         FAILED(g_present_swap->SetColorSpace1(space)))
     {
         Log("[hdr] presentation colour space %u unsupported", (unsigned)space);
         // On the HDR path the colour space IS the feature: an scRGB buffer
-        // presented as if it were sRGB is worse than no HDR at all, so the
-        // frame is refused and the capture falls back. On the SDR path it
+        // presented as if it were sRGB is worse than no HDR at all, so it is
+        // refused and PresentHdr falls back - and it is asked again next
+        // time, not remembered as done. On the SDR path it
         // is the space the chain was created with - the picture is right
         // without the call ever being made, and this program made presents
         // for a year without making it. Refusing here would turn "too
         // bright" into "nothing at all" on somebody's machine.
-        return hdr ? false : true;
+        if (!hdr) return true;
+        g_present_space_set = false;
+        return false;
     }
     return true;
 }
@@ -114,8 +118,12 @@ static bool PresentHdr(VideoState &v, bool bypass, bool allow_fg, UINT64 *submit
     // composed (the raw capture, below) - it just no longer decides whether
     // the presenter runs. `allow_fg` is false only for the one ordinary
     // present that follows a failed FG attempt on this same frame.
-    const bool framegen = allow_fg && FgRequested();
+    bool framegen = allow_fg && FgRequested();
     if (!framegen) StopFgPresentation();
+    // DLSS-G takes HDR10. The one ordinary frame after a refused multiplier
+    // goes out as HDR10 too: FG is back at a lower step on the next one, and
+    // two changes of the swap chain's format are two flashes.
+    bool pq = FgRequested();
     const UINT w = v.upscale ? v.full_w : v.w;
     const UINT height = v.upscale ? v.full_h : v.hgt;
     if (!g_dda_d12 || !g_dda_ready) return false;
@@ -138,14 +146,29 @@ static bool PresentHdr(VideoState &v, bool bypass, bool allow_fg, UINT64 *submit
             "client resizes", (unsigned long long)native_desc.Width,
             native_desc.Height, w, height);
     clip_said = clipped;
-    if (!EnsurePresentFormat(true, framegen) || !EnsureHdrPipeline(w, height, framegen)) return false;
+    if (pq && !EnsurePresentFormat(true, true))
+    {
+        // No HDR10 on this display: Frame Generation has no format to work in,
+        // the HDR picture does.
+        FgGiveUp("the display refuses HDR10");
+        framegen = pq = false;
+    }
+    if (!pq && !EnsurePresentFormat(true, false))
+    {
+        // No scRGB either. The caller shows this frame as SDR.
+        Log("[hdr] the display refuses HDR output - presented as SDR");
+        g_hdr_refused = true;
+        g_hdr_capture = false;
+        return false;
+    }
+    if (!EnsureHdrPipeline(w, height, pq)) return false;
     // An HDR10 recording takes this frame as the display gets it - 10-bit PQ
     // BT.2020 - when its slot is due: with Frame Generation that is the
     // composite itself; without it, the same composite dispatched a second
     // time with the PQ encode on, into g_rec_pq.
     int64_t rec_t = 0;
     const bool rec = g_rec_hdr && RecordWanted(&rec_t);
-    bool rec_pq = rec && !framegen;
+    bool rec_pq = rec && !pq;
     if (rec_pq)
     {
         const auto d = g_rec_pq != nullptr ? g_rec_pq->GetDesc() : D3D12_RESOURCE_DESC{};
@@ -209,7 +232,7 @@ static bool PresentHdr(VideoState &v, bool bypass, bool allow_fg, UINT64 *submit
     // desktop comes back unrotated (a WGC window is already composed).
     struct { float white; UINT bypass, split, hdr, rotate180; } constants = {
         g_hdr_frame_white, bypass ? 1u : 0u, g_hdr_split,
-        (g_capture_display.enabled ? 1u : 0u) | (framegen ? 2u : 0u),
+        (g_capture_display.enabled ? 1u : 0u) | (pq ? 2u : 0u),
         (g_dda_active && g_capture_rotate180) ? 1u : 0u};
     h.list->SetComputeRoot32BitConstants(1, 5, &constants, 0);
     h.list->Dispatch((w+7)/8, (height+7)/8, 1);
@@ -221,9 +244,9 @@ static bool PresentHdr(VideoState &v, bool bypass, bool allow_fg, UINT64 *submit
         auto table = g_hdr_heap->GetGPUDescriptorHandleForHeapStart();
         table.ptr += 4 * static_cast<UINT64>(stride);
         h.list->SetComputeRootDescriptorTable(0, table);
-        auto pq = constants;
-        pq.hdr |= 2u;   // the shader's PQ encode, as for DLSS-G
-        h.list->SetComputeRoot32BitConstants(1, 5, &pq, 0);
+        auto encoded = constants;
+        encoded.hdr |= 2u;   // the shader's PQ encode, as for DLSS-G
+        h.list->SetComputeRoot32BitConstants(1, 5, &encoded, 0);
         h.list->Dispatch((w+7)/8, (height+7)/8, 1);
         auto to_copy = Transition(g_rec_pq, D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
                                   D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -238,7 +261,7 @@ static bool PresentHdr(VideoState &v, bool bypass, bool allow_fg, UINT64 *submit
     if (rec_pq)
         RecordCopyAt(h.list, LensApply(h.list, g_rec_pq, D3D12_RESOURCE_STATE_COPY_SOURCE,
                                        LENS_RECORD), rec_t);
-    else if (rec && framegen)
+    else if (rec && pq)
         RecordCopyAt(h.list, LensApply(h.list, g_hdr_output, D3D12_RESOURCE_STATE_COPY_SOURCE,
                                        LENS_RECORD), rec_t);
     if (rec_pq)

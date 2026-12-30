@@ -674,6 +674,21 @@ static std::atomic<bool> g_device_removed_logged{false};
 // Deterministic, one-shot failure injection for the release tests. Ordinary
 // launches never set NS_TEST_FAIL_STAGE. Supported values are deliberately the
 // same words emitted by the structured failure line below.
+// Is `stage` one of the comma-separated names in `requested`?
+static bool TestStageNamed(const char *requested, const char *stage)
+{
+    const size_t n = strlen(stage);
+    for (const char *p = requested; *p != '\0';)
+    {
+        const char *end = strchr(p, ',');
+        const size_t length = end != nullptr ? static_cast<size_t>(end - p) : strlen(p);
+        if (length == n && _strnicmp(p, stage, n) == 0) return true;
+        if (end == nullptr) break;
+        p = end + 1;
+    }
+    return false;
+}
+
 static bool TestFailureOnce(const char *stage)
 {
     static std::once_flag read_once;
@@ -683,7 +698,7 @@ static bool TestFailureOnce(const char *stage)
         GetEnvironmentVariableA("NS_TEST_FAIL_STAGE", requested,
                                 static_cast<DWORD>(sizeof(requested)));
     });
-    if (requested[0] == '\0' || _stricmp(requested, stage) != 0) return false;
+    if (!TestStageNamed(requested, stage)) return false;
     bool expected = false;
     if (!consumed.compare_exchange_strong(expected, true)) return false;
     Log("[test] injecting failure at stage=%s", stage);
@@ -701,7 +716,7 @@ static bool TestStageRequested(const char *stage)
         GetEnvironmentVariableA("NS_TEST_FAIL_STAGE", requested,
                                 static_cast<DWORD>(sizeof(requested)));
     });
-    return requested[0] != '\0' && _stricmp(requested, stage) == 0;
+    return TestStageNamed(requested, stage);
 }
 
 // The requirements query answered FAIL_OutOfDate (0xBAD0000C) before the
@@ -2401,13 +2416,26 @@ struct VideoState
 // presentation path with the switch off, and the screen went black.
 static bool g_capture_float = false;
 static bool g_hdr_capture = false;
+// The swap chain took neither HDR10 nor scRGB: SDR until it is rebuilt.
+static bool g_hdr_refused = false;
 static HMONITOR g_capture_monitor = nullptr;
 static HdrDisplayInfo g_capture_display;
 static float g_hdr_frame_white = 1.0f;
+// The captured monitor's HDR mode. The release tests ask for a display that
+// reports HDR on machines without one.
+static HdrDisplayInfo CaptureDisplay(HMONITOR monitor)
+{
+    HdrDisplayInfo info = QueryHdrDisplay(monitor);
+    if (TestStageRequested("hdr-display")) info.enabled = true;
+    return info;
+}
+// ...and for the FP16 frames a 10-bit SDR desktop hands over.
+static bool CaptureDeepFormat(bool hdr) { return hdr || TestStageRequested("deep-sdr-capture"); }
 static UINT g_hdr_split = UINT_MAX;
 static bool PresentHdr(VideoState &v, bool bypass, bool allow_fg = true,
                        UINT64 *submitted = nullptr);
 static bool FgRequested();
+static void FgGiveUp(const char *why);
 // `bypass` tells the presenter that the frame it is handing over is the raw
 // capture (NR off), not the neural result: the export must follow the same
 // source the screen shows. Defaulted so the two ordinary call sites are
@@ -2795,6 +2823,7 @@ static void ClosePresent()
     // A fresh swap chain knows nothing about its colour space either.
     g_present_space_set = false;
     g_present_space = DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
+    g_hdr_refused = false;
 }
 
 static bool OpenPresent(UINT width, UINT height, uint32_t flags)
@@ -3523,7 +3552,12 @@ static bool PresentFrame(VideoState &v, UINT64 *submitted = nullptr)
 {
     if (!RebuildPresentIfStale()) return false;
     if (submitted) *submitted = 0;
-    if (g_hdr_capture) return PresentHdr(v, false, true, submitted);
+    // A display that refused HDR clears g_hdr_capture: the frame goes out as SDR.
+    if (g_hdr_capture)
+    {
+        const bool ok = PresentHdr(v, false, true, submitted);
+        if (ok || g_hdr_capture) return ok;
+    }
     // Only when HDR compatibility is on. With it off there is nothing to put
     // back: the swap chain was created R8G8B8A8 and no HDR frame has ever
     // touched it, so the call has nothing to do - and it is not free. 1.8.0
@@ -3616,7 +3650,11 @@ static bool PresentBypass(VideoState &v)
     // rebuilt per frame and never interpolated anything (#104).
     const bool framegen = FgRequested();
     if (!framegen) StopFgPresentation();
-    if (g_hdr_capture) return PresentHdr(v, true);
+    if (g_hdr_capture)
+    {
+        const bool ok = PresentHdr(v, true);
+        if (ok || g_hdr_capture) return ok;
+    }
     // Same as PresentFrame: nothing to restore unless HDR has been on (#58).
     if (HdrEnabled() && !EnsurePresentFormat(false)) return false;
     // Before GetBuffer: FG submits and waits on its own fence, and the
@@ -5298,7 +5336,7 @@ static bool OpenDda(UINT w, UINT hgt)
     DXGI_OUTPUT_DESC output_desc = {};
     output->GetDesc(&output_desc);
     g_capture_monitor = output_desc.Monitor;
-    g_capture_display = QueryHdrDisplay(g_capture_monitor);
+    g_capture_display = CaptureDisplay(g_capture_monitor);
     g_dda_hdr_mode = HdrEnabled() && g_capture_display.enabled;
     IDXGIOutput5 *output5 = nullptr;
     hr = E_FAIL;
@@ -5519,8 +5557,11 @@ static StageResult StageCapturedFrame(ID3D11Texture2D *frame, UINT *out_w, UINT 
     if (g_dda_shared == nullptr)
     {
         g_capture_float = fd.Format == DXGI_FORMAT_R16G16B16A16_FLOAT;
-        // The switch decides the presentation, never the format on its own.
-        g_hdr_capture = g_capture_float && HdrEnabled();
+        // The switch and the display's own mode decide the presentation, never
+        // the format on its own: a 10-bit SDR desktop is FP16 too, and shown
+        // through the HDR path it was encoded as PQ for an SDR screen.
+        g_hdr_capture = g_capture_float && HdrEnabled() && g_capture_display.enabled
+                        && !g_hdr_refused;
         // The format goes into the log every time the capture opens, not
         // only when it is refused: the last report needed the reporter to
         // find "10bpc" by trying settings until the symptom moved.
@@ -5699,7 +5740,7 @@ static void RefreshCaptureDisplay(HMONITOR monitor)
         now - g_capture_display_at <= 1000)
         return;
     g_capture_monitor = monitor;
-    g_capture_display = QueryHdrDisplay(monitor);
+    g_capture_display = CaptureDisplay(monitor);
     g_capture_display_at = now;
 }
 
@@ -6121,10 +6162,10 @@ static bool OpenWgc(HWND hwnd)
             Log("[wgc] window rect %dx%d, visible frame %dx%d - capturing the frame",
                 item_size.Width, item_size.Height, size.Width, size.Height);
         g_capture_monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-        g_capture_display = QueryHdrDisplay(g_capture_monitor);
+        g_capture_display = CaptureDisplay(g_capture_monitor);
         s->hdr = HdrEnabled() && g_capture_display.enabled;
         s->pool = ns_wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(
-            s->device, s->hdr ? ns_wgdx::DirectXPixelFormat::R16G16B16A16Float
+            s->device, CaptureDeepFormat(s->hdr) ? ns_wgdx::DirectXPixelFormat::R16G16B16A16Float
                                     : ns_wgdx::DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, size);
         s->pool_w = (UINT)size.Width;
         s->pool_h = (UINT)size.Height;
@@ -6219,7 +6260,7 @@ static void RecreateWgcPool(UINT width, UINT height)
     CloseCaptureBridge();
     g_wgc->pool.Recreate(
         g_wgc->device,
-        g_wgc->hdr ? ns_wgdx::DirectXPixelFormat::R16G16B16A16Float
+        CaptureDeepFormat(g_wgc->hdr) ? ns_wgdx::DirectXPixelFormat::R16G16B16A16Float
                    : ns_wgdx::DirectXPixelFormat::B8G8R8A8UIntNormalized,
         2, size);
     g_wgc->pool_w = g_dda_w = width;
