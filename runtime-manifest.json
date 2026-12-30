@@ -25,11 +25,11 @@
         "size": 2043
       },
       {
-        "git_blob": "11b79b3add269d0174cafd04f9581bf4441d1801",
+        "git_blob": "ee2902a20b0f3ddff569d29e698a0901e7a667d9",
         "origin": "git",
         "path": "CHANGELOG.md",
-        "sha256": "c3c033f4ffa1897e8dab3f6240c48bc4ef50b37dd17665a0b35de9c470ac03e8",
-        "size": 145451
+        "sha256": "318116c637b373e189dafa1e06754eeb5c4aba40b0bcaf372155fb071ae1c2bf",
+        "size": 145619
       },
       {
         "git_blob": "17c7b971a45ca3eaa419765eba76d7d9f287b83c",
@@ -481,13 +481,13 @@
       {
         "origin": "generated",
         "path": "native/nvngx.dll",
-        "sha256": "1cead54ef1066834ff6d353fc3882ee32a19c75bc07d68d14da0f97520bea229",
+        "sha256": "1c97d00ae0d942672aa5fbc2a6241c7f9269098e23858a8d372f09c3bfaca9ef",
         "size": 364544
       },
       {
         "origin": "generated",
         "path": "native/nvngx.dll_ns-forwarder.dll",
-        "sha256": "e15dcdbcafb86be8e1be207939ccb535670cf1ff2f02d196b9e83808bfbf76a2",
+        "sha256": "c84262f4965a756d90b42449fe9e7f31079706d8a4405233c374f4c5e1504977",
         "size": 10240
       },
       {
@@ -8129,7 +8129,7 @@
         "size": 31968
       }
     ],
-    "tree_sha256": "73186810cf08a072c04e1cdad617adbda53599a19ece8d12d3be0655026d0b15"
+    "tree_sha256": "e1d5d4e8533f85c3331b5d4d81a28bb179f926fb3e30827956b1bcdc76590dbf"
   },
   "product": "NeuralScreen",
   "runtime": {
@@ -8141,12 +8141,12 @@
       },
       {
         "path": "native/nvngx.dll",
-        "sha256": "1cead54ef1066834ff6d353fc3882ee32a19c75bc07d68d14da0f97520bea229",
+        "sha256": "1c97d00ae0d942672aa5fbc2a6241c7f9269098e23858a8d372f09c3bfaca9ef",
         "size": 364544
       },
       {
         "path": "native/nvngx.dll_ns-forwarder.dll",
-        "sha256": "e15dcdbcafb86be8e1be207939ccb535670cf1ff2f02d196b9e83808bfbf76a2",
+        "sha256": "c84262f4965a756d90b42449fe9e7f31079706d8a4405233c374f4c5e1504977",
         "size": 10240
       },
       {
@@ -14571,11 +14571,11 @@
       "size": 2043
     },
     {
-      "git_blob": "11b79b3add269d0174cafd04f9581bf4441d1801",
+      "git_blob": "ee2902a20b0f3ddff569d29e698a0901e7a667d9",
       "path": "CHANGELOG.md",
       "role": "shipped-resource",
-      "sha256": "c3c033f4ffa1897e8dab3f6240c48bc4ef50b37dd17665a0b35de9c470ac03e8",
-      "size": 145451
+      "sha256": "318116c637b373e189dafa1e06754eeb5c4aba40b0bcaf372155fb071ae1c2bf",
+      "size": 145619
     },
     {
       "git_blob": "17c7b971a45ca3eaa419765eba76d7d9f287b83c",
