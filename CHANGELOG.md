@@ -48,6 +48,12 @@ Scope and honesty notes:
   picture falls from 8.6 to 0.6 of 255; on real game footage with moderate
   movement the result is the same as before. An object crossing a still
   background slowly gets slightly rougher edges (0.8 -> 1.5).
+* **A still window no longer ends the worker on the CPU motion path.** With
+  optical flow unavailable or `motion_backend: cpu`, the brightness channel
+  could open after the last capture of a window that then stood still. The
+  worker took "no fresh brightness" for a failure and exited, and did it again
+  after each restart until the window repainted. The channel now opens with the
+  picture already captured (`tests/test_gray_opens_still.py`).
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 

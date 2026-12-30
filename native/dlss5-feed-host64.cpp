@@ -4933,6 +4933,7 @@ static bool DeliverPixels(const std::vector<BYTE> &output, uint32_t index,
         && WriteExact(g_wire, output.data(), output.size());
 }
 
+static void RefreshGray();
 static bool OpenGray(const VideoGrayCmd &gc)
 {
     CloseGray();
@@ -4986,6 +4987,7 @@ static bool OpenGray(const VideoGrayCmd &gc)
     // `name`, the terminated copy: gc.name is the client's 64 bytes, and
     // nothing says the client left a NUL in them.
     Log("[gray] mapping '%s' %ux%u (%zu B, pitch %u) active", name, gc.width, gc.height, need, g_gray_pitch);
+    RefreshGray();
     return true;
 }
 
@@ -5070,6 +5072,19 @@ static bool CopyGrayOut()
                mapped + static_cast<size_t>(y) * g_gray_pitch, g_gray_w);
     g_gray_readback->Unmap(0, nullptr);
     return true;
+}
+
+// The channel has just opened: give it the picture already captured. The
+// window may be standing still, and then no capture is coming to fill it - and
+// the flag below still said what it said before there was a channel. CAP1 took
+// that for a failed update and ended the worker, on a picture nothing is wrong
+// with.
+static void RefreshGray()
+{
+    g_capture_gray_ok = true;
+    if (!g_dda_ready || g_dda_dst == nullptr || !BeginCommands()) return;
+    if (!RecordGray()) { AbortCommands(); return; }
+    if (WaitFenceValue(h.fence, EndCommands(), 10000, "gray-open")) CopyGrayOut();
 }
 
 // The scene cut of the last capture, decided by native/scene_cut.h - the twin
