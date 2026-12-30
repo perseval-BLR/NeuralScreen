@@ -39,6 +39,10 @@ static struct NvofaState {
     winrt::com_ptr<ID3D12RootSignature> root;
     winrt::com_ptr<ID3D12PipelineState> expand;
     winrt::com_ptr<ID3D12DescriptorHeap> heap;
+    // Frame Generation's own field, width x height; rests in COMMON. Filled
+    // for this frame when fg_ready.
+    winrt::com_ptr<ID3D12Resource> fg_motion;
+    bool fg_ready = false;
     UINT width = 0, height = 0, grid = 4, current = 0;
     bool valid = false, failed = false;
     unsigned sequence = 0;
@@ -69,7 +73,7 @@ static void CloseNvofa()
     // Reversing this order faults on the mid-stream fallback path (RTX 5080).
     for (auto &input : f.inputs) input = nullptr;
     f.flow = nullptr; f.cost = nullptr; f.root = nullptr; f.expand = nullptr;
-    f.heap = nullptr;
+    f.heap = nullptr; f.fg_motion = nullptr; f.fg_ready = false;
     if (f.session) { f.api.nvOFDestroy(f.session); f.session = nullptr; }
     f.fence = nullptr; f.value = 0;
     f.width = f.height = f.current = 0; f.valid = false;
@@ -130,6 +134,13 @@ static bool NvofaSupportsFormat(NV_OF_BUFFER_USAGE usage, DXGI_FORMAT format)
 // changes by less than a level a pixel, and the absolute margin alone took
 // its vectors away, so its shadows trailed (#160). A still background
 // does not change, and stays at zero.
+//
+// Frame Generation has a field of its own (zero == 2, one vector per grey
+// pixel). That test is wrong for it: in a dark or smooth part of a moving
+// picture it zeroes vectors pixel by pixel, and a zero next to 100 px tears
+// the generated frame (#203). Nor is a vector averaged there between an object
+// and what is behind it: the one of the nine around that explains the grey
+// pair best is taken whole, the nearest one unless another is clearly better.
 static const char kNvofaExpand[] = R"(
 Texture2D<int2> flow : register(t0);
 Texture2D<float> cur : register(t1);
@@ -141,9 +152,33 @@ float PrevAt(float2 g) {
     return lerp(lerp(prev.Load(int3(clamp(a,0,limit),0)),prev.Load(int3(clamp(a+int2(1,0),0,limit),0)),t.x),
                 lerp(prev.Load(int3(clamp(a+int2(0,1),0,limit),0)),prev.Load(int3(clamp(a+1,0,limit),0)),t.x),t.y);
 }
+float Miss(int2 g, float2 vg) {
+    float sum=0; int2 limit=int2(iw-1,ih-1);
+    [loop] for(int k=0;k<9;++k) {
+        int x=k%3-1, y=k/3-1; int2 c=clamp(g+int2(x,y),0,limit);
+        sum+=abs(cur.Load(int3(c,0))-PrevAt(float2(c)+vg))/(1+x*x+y*y);
+    }
+    return sum;
+}
 [numthreads(8,8,1)] void CSMain(uint3 p : SV_DispatchThreadID) {
     if(p.x>=w || p.y>=h) return;
     uint fw,fh; flow.GetDimensions(fw,fh);
+    if(zero==2) {
+        int2 g=int2(p.xy), n=g/int(grid), last=int2(fw-1,fh-1);
+        float2 best=0;
+        if(reset==0) {
+            best=float2(flow.Load(int3(min(n,last),0)))/32.0;
+            float least=Miss(g,best)-2.0/255.0;
+            // [loop], here and in Miss: unrolled, this took a second to compile.
+            [loop] for(int k=0;k<9;++k) {
+                float2 other=float2(flow.Load(int3(clamp(n+int2(k%3-1,k/3-1),0,last),0)))/32.0;
+                float miss=Miss(g,other);
+                if(miss<least) { least=miss; best=other; }
+            }
+        }
+        motion[p.xy]=best;
+        return;
+    }
     float2 g=(float2(p.xy)+.5)*float2(iw,ih)/float2(w,h)-.5;
     float2 q=(g+.5)/grid-.5;
     int2 a=int2(floor(q)); float2 t=frac(q); int2 limit=int2(fw-1,fh-1);
@@ -268,7 +303,7 @@ static bool EnsureNvofa(UINT width, UINT height)
     if (FAILED(D3DCompile(kNvofaExpand, sizeof(kNvofaExpand)-1, nullptr, nullptr, nullptr, "CSMain", "cs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, code.put(), errors.put())))
         return NvofaError("expand shader", NV_OF_ERR_GENERIC);
     D3D12_COMPUTE_PIPELINE_STATE_DESC pd{}; pd.pRootSignature = f.root.get(); pd.CS = {code->GetBufferPointer(),code->GetBufferSize()};
-    D3D12_DESCRIPTOR_HEAP_DESC hd = {D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,4,D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,0};
+    D3D12_DESCRIPTOR_HEAP_DESC hd = {D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,8,D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,0};
     if (FAILED(h.dev->CreateComputePipelineState(&pd, IID_PPV_ARGS(f.expand.put()))) ||
         FAILED(h.dev->CreateDescriptorHeap(&hd, IID_PPV_ARGS(f.heap.put())))) return NvofaError("expand pipeline", NV_OF_ERR_GENERIC);
     f.width = width; f.height = height;
@@ -293,6 +328,7 @@ static bool RunNvofa(VideoState &v, bool reset, UINT64 *submitted, bool still = 
 {
     auto &f = g_nvofa;
     if (submitted) *submitted = 0;
+    f.fg_ready = false;
     if (!g_gray_mapped || !g_gray_uav || !EnsureNvofa(g_gray_w, g_gray_h)) return false;
     auto barrier = [](ID3D12Resource *r, D3D12_RESOURCE_STATES a, D3D12_RESOURCE_STATES b) { auto t=Transition(r,a,b);h.list->ResourceBarrier(1,&t); };
     // Fault injection for the real fallback test; absent in ordinary launches.
@@ -364,6 +400,27 @@ expand:
     UINT constants[]={v.w,v.hgt,f.width,f.height,f.grid,UINT(reset || !f.valid || still),UINT(zero_test)};
     h.list->SetComputeRoot32BitConstants(0,7,constants,0);h.list->SetComputeRootDescriptorTable(1,f.heap->GetGPUDescriptorHandleForHeapStart());
     h.list->Dispatch((v.w+7)/8,(v.hgt+7)/8,1);
+    if (FgRequested()) {
+        if (!f.fg_motion) f.fg_motion.attach(MakeTex(f.width,f.height,DXGI_FORMAT_R16G16_FLOAT,true));
+        if (f.fg_motion) {
+            // The second table: the same three inputs, FG's field.
+            cpu.ptr+=step;
+            sd.Format=DXGI_FORMAT_R16G16_SINT;
+            h.dev->CreateShaderResourceView(f.flow.get(),&sd,cpu);cpu.ptr+=step;
+            sd.Format=DXGI_FORMAT_R8_UNORM;
+            h.dev->CreateShaderResourceView(gray_cur,&sd,cpu);cpu.ptr+=step;
+            h.dev->CreateShaderResourceView(gray_prev,&sd,cpu);cpu.ptr+=step;
+            h.dev->CreateUnorderedAccessView(f.fg_motion.get(),nullptr,&ud,cpu);
+            barrier(f.fg_motion.get(),D3D12_RESOURCE_STATE_COMMON,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            constants[0]=f.width; constants[1]=f.height; constants[6]=2;
+            h.list->SetComputeRoot32BitConstants(0,7,constants,0);
+            auto table=f.heap->GetGPUDescriptorHandleForHeapStart(); table.ptr+=4*UINT64(step);
+            h.list->SetComputeRootDescriptorTable(1,table);
+            h.list->Dispatch((f.width+7)/8,(f.height+7)/8,1);
+            barrier(f.fg_motion.get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_COMMON);
+            f.fg_ready=true;
+        }
+    }
     barrier(v.mv.tex,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
     barrier(f.flow.get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_COMMON);
     barrier(gray_cur,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_COMMON);

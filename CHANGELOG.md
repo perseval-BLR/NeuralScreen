@@ -30,6 +30,18 @@ Scope and honesty notes:
 
 ---
 
+## Unreleased
+
+* **Frame Generation no longer tears the picture (#203).** 3.0.2 gave DLSS-G
+  the motion field made for NR, and that one leaves out vectors where the
+  picture changes little: in the dark and on smooth surfaces it has holes, and
+  at the edges of objects it averages the object with what is behind it. The
+  generated frames came out with torn patches there. Frame Generation now has a
+  field of its own, without holes, that takes the better of the neighbouring
+  vectors whole. In film-like test shots (a person before a running background,
+  a dark pan) the visibly wrong part of the picture falls from 1-2.3% to
+  0.1-0.9%. NR's own field is unchanged. `tests/test_fg_motion.py`.
+
 ## v3.0.2 - 2026-12-30 - Frame Generation that keeps up with fast movement
 
 * **FG Lite generates movement (#203).** With "FG Lite" on, the generated

@@ -18,7 +18,11 @@ each generated frame has to sit at 1/4, 1/2 and 3/4 of the step:
 * the full preset on a fast pan. Its own motion search does not reach that far:
   without our vectors the frames were blurred double images, in the right place
   on average. So here each frame is also compared with the true picture, and
-  has to be far closer to it than a plain cross-fade of the two real frames.
+  has to be far closer to it than a plain cross-fade of the two real frames;
+* the same pan of a dark picture. NR's motion field leaves out vectors where a
+  picture changes little, and in the dark that is scattered pixels of a moving
+  picture: Frame Generation was given a field full of holes and tore the frame
+  there. The mean hides that, so the worst places are looked at.
 
 Shows nothing: the worker's window is off every monitor and the target is a
 ghost (tests/offscreen_target.py). Needs an RTX GPU with DLSS-G and NVOFA.
@@ -51,6 +55,7 @@ GW, GH = 320, 180
 STEP = 24          # px the picture moves per film frame
 FAST = 96          # and in a fast pan
 BLUR = 0.25        # the error allowed, as a share of a cross-fade's
+TORN = 0.05        # and in the worst 1% of places, against its worst 1%
 MULT = 4
 TOLERANCE = 1.5    # px
 ATTEMPTS = 3
@@ -87,6 +92,11 @@ class Panning(offscreen_target.Target):
     turns = 0
     step = STEP
 
+    def darken(self):
+        """A night scene: 5 to 30 of 255."""
+        self.picture = self.picture.copy()
+        self.picture[..., :3] = 5 + self.picture[..., :3] // 10
+
     def _paint(self):
         self.turns += 1
         x = (self.turns * self.step) % W
@@ -106,22 +116,30 @@ def _shift(real: np.ndarray, other: np.ndarray) -> float:
     return cv2.phaseCorrelate(a, b, window)[0][0]
 
 
-def _against_fade(real: np.ndarray, made: list, step: int) -> float:
-    """The worst generated frame's error as a share of a cross-fade's. The pan
-    wraps, so the true pictures are the real one rolled back."""
+def _against_fade(real: np.ndarray, made: list, step: int) -> tuple:
+    """The worst generated frame's error as a share of a cross-fade's: overall,
+    and in the worst 1% of 16 px places. The pan wraps, so the true pictures are
+    the real one rolled back."""
     def back(px):
         return np.roll(real[..., :3], -px, axis=1).astype(np.float32)
     inner = np.s_[:, step + 32:-(step + 32)]     # what enters at the edge is unknown to FG
-    worst = 0.0
+
+    def places(a, b):
+        off = np.abs(a - b).mean(axis=2)
+        return cv2.resize(off, (off.shape[1] // 16, off.shape[0] // 16),
+                          interpolation=cv2.INTER_AREA)
+    worst = torn = 0.0
     for k, frame in enumerate(made, 1):
         true = back(step * (MULT - k) // MULT)[inner]
         fade = (back(step) * (1 - k / MULT) + back(0) * (k / MULT))[inner]
-        worst = max(worst, float(np.abs(frame[..., :3].astype(np.float32)[inner] - true).mean()
-                                 / np.abs(fade - true).mean()))
-    return worst
+        ours, plain = places(frame[..., :3].astype(np.float32)[inner], true), places(fade, true)
+        worst = max(worst, float(ours.mean() / plain.mean()))
+        torn = max(torn, float(np.percentile(ours, 99) / np.percentile(plain, 99)))
+    return worst, torn
 
 
-def _run(label: str, work, nr: bool, lite: bool, step: int, failures: list) -> bool:
+def _run(label: str, work, nr: bool, lite: bool, step: int, dark: bool,
+         failures: list) -> bool:
     """True when FG cannot run on this machine."""
     from pipeline import shutdown_worker, start_worker
     from protocol import (SharedFrameBuffer, send_frame, send_gray,
@@ -132,6 +150,8 @@ def _run(label: str, work, nr: bool, lite: bool, step: int, failures: list) -> b
     os.environ.update(ENV, NS_FG_DUMP=str(dump))
     target = Panning(W, H, name="NsFgMotion", ghost=True)
     target.step = step
+    if dark:
+        target.darken()
     shm = SharedFrameBuffer(W, H)
     scaled = work != (W, H)
     try:
@@ -187,8 +207,11 @@ def _run(label: str, work, nr: bool, lite: bool, step: int, failures: list) -> b
             failures.append(f"{label}: the generated frames are not in between: "
                             f"{[round(g, 1) for g in got]} px, wanted {wanted[0]}")
         elif step == FAST:
-            share = _against_fade(real, made, step)
-            print(f"      error {share:.2f} of a cross-fade's")
+            share, torn = _against_fade(real, made, step)
+            print(f"      error {share:.2f} of a cross-fade's, in the worst places {torn:.2f}")
+            if torn > TORN:
+                failures.append(f"{label}: the generated frames are torn in places - "
+                                f"{torn:.2f} of a cross-fade's error there, over {TORN}")
             if share > BLUR:
                 failures.append(f"{label}: the generated frames are blurred doubles - "
                                 f"{share:.2f} of a cross-fade's error, over {BLUR}")
@@ -210,17 +233,19 @@ def main() -> int:
         return 0
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     failures: list = []
-    for label, work, nr, lite, step in (
-            ("FG Lite, NR off", (W, H), False, True, STEP),
-            ("FG Lite, NR on, half work size", (W // 2, H // 2), True, True, STEP),
-            ("FG, NR off", (W, H), False, False, STEP),
-            ("FG, NR off, fast pan", (W, H), False, False, FAST)):
+    for label, work, nr, lite, step, dark in (
+            ("FG Lite, NR off", (W, H), False, True, STEP, False),
+            ("FG Lite, NR on, half work size", (W // 2, H // 2), True, True, STEP, False),
+            ("FG, NR off", (W, H), False, False, STEP, False),
+            ("FG, NR off, fast pan", (W, H), False, False, FAST, False),
+            ("FG, NR off, fast pan in the dark", (W, H), False, False, FAST, True),
+            ("FG Lite, NR off, fast pan in the dark", (W, H), False, True, FAST, True)):
         # One slot is looked at, and on a loaded machine the target's own paint
         # can come 100 ms late: FG rightly generates nothing across such a gap.
         # A preset that does not generate movement fails every time.
         for _attempt in range(ATTEMPTS):
             found: list = []
-            if _run(label, work, nr, lite, step, found):
+            if _run(label, work, nr, lite, step, dark, found):
                 print("SKIP: no DLSS-G or no optical flow on this GPU")
                 return 0
             if not found:

@@ -854,7 +854,7 @@ static bool FgPresent(VideoState &v, ID3D12Resource *color, D3D12_RESOURCE_STATE
     // 2560) it fell back to blurred double images. With real vectors the error
     // against the true in-between picture goes 8.6 -> 0.6 of 255 at 160 px and
     // 13.3 -> 1.4 at 240, and is the same on moderate real footage. The price
-    // is an object crossing a still background slowly: 0.8 -> 1.5 at 12 px.
+    // was an object crossing a still background slowly: 0.8 -> 1.5 at 12 px.
     opt.mvecScale[0] = opt.mvecScale[1] = 1.f;
     opt.cameraUp[1] = opt.cameraRight[0] = opt.cameraFwd[2] = 1;
     opt.cameraNear = 0.1f; opt.cameraFar = 1000; opt.cameraFOV = 1;
@@ -862,10 +862,15 @@ static bool FgPresent(VideoState &v, ID3D12Resource *color, D3D12_RESOURCE_STATE
     opt.cameraMotionIncluded = opt.orthoProjection = opt.motionVectorsDilated = true;
     opt.colorBuffersHDR = g_fg.format == DXGI_FORMAT_R10G10B10A2_UNORM;
     opt.reset = !interpolate;
-    opt.mvecsSubrectSize = opt.depthSubrectSize = {v.w, v.hgt};
+    // FG's own field where optical flow ran for this frame (nvofa.inl), the
+    // network's otherwise. The vectors are in pixels of whichever it is.
+    ID3D12Resource *motion = g_nvofa.fg_ready ? g_nvofa.fg_motion.get() : v.mv.tex;
+    const auto motion_size = motion->GetDesc();
+    opt.mvecsSubrectSize = {static_cast<unsigned>(motion_size.Width), motion_size.Height};
+    opt.depthSubrectSize = {v.w, v.hgt};
     opt.backbufferSubrectSize = opt.outputInterpSubrectSize = {g_fg.w, g_fg.height};
     NVSDK_NGX_D3D12_DLSSG_Eval_Params ep = {};
-    ep.pBackbuffer = color; ep.pMVecs = v.mv.tex; ep.pDepth = g_fg.depth.tex;
+    ep.pBackbuffer = color; ep.pMVecs = motion; ep.pDepth = g_fg.depth.tex;
     if (!BeginCommands()) { g_fg.failed = true; CloseFgResources(); return false; }
     const bool profile_fg = ProfileGpuBegin(PS_FG);
     bool allow_interpolation = true;
