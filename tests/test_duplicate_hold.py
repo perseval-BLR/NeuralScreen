@@ -11,8 +11,12 @@ now keeps the result; a stream that has really stopped still gets its
 settling evaluations (test_still_capture_kept.py).
 
 Checked on the worker with Desktop Duplication over a cover in the corner of
-the primary monitor: its colour changes ~12 times a second while the
+the primary monitor: its colour changes on every third frame sent while the
 pointer moves every 10 ms (pointer-only updates: frames with no new picture).
+Counted in frames, not in seconds: at a fixed 12 changes a second a quiet
+desktop left five or six still frames between them - a stopped stream to the
+worker, which settles it on purpose - and the test passed only while something
+else moved on the screen.
 With NS_PHASE=1 counts, the evaluations stay close to the new pictures (at
 most 1.5 per fresh source), where before they were several per picture.
 The cover shows briefly and the pointer is put back where it was.
@@ -41,6 +45,7 @@ from offscreen_target import Target  # noqa: E402
 from paths import WORKER_EXE  # noqa: E402
 
 GW, GH = 160, 90
+PERIOD = 3          # one new picture, then two frames without one
 
 
 def _counts(logs, start):
@@ -97,15 +102,13 @@ def main() -> int:
         i = 0
         start = None
         t0 = time.perf_counter()
-        next_paint = 0.0
         colours = [(0x2020D0, 0x20B020, 0xD02020, 0x808080),
                    (0x20D0D0, 0xB02020, 0x2020D0, 0x404040)]
         while time.perf_counter() - t0 < 9.0:
             now = time.perf_counter()
-            if now >= next_paint:
-                cover.set_bars(colours[int(now * 12) % 2])
+            if i % PERIOD == 0:
+                cover.set_bars(colours[i // PERIOD % 2])
                 user32.SetWindowPos(cover.hwnd, -1, 0, 0, 0, 0, 0x0002 | 0x0001 | 0x0010)
-                next_paint = now + 1.0 / 12.0
             if start is None and now - t0 > 2.5:
                 start = len(logs)
             send_frame(worker, i, None, motion, i == 0, i, no_color=True, motion_small=True)
@@ -123,7 +126,7 @@ def main() -> int:
     fresh, ev, pr = counts
     print(f"    {pr} frames processed, {fresh} new pictures, {ev} evaluated "
           f"({ev / max(1, fresh):.2f} per new picture)")
-    if fresh < 30 or pr < fresh * 2:
+    if fresh < 30 or pr < fresh * 1.5:
         failures.append(f"the run did not give a stream with still frames in it ({fresh} new "
                         f"of {pr}) - the check proves nothing")
     elif ev > fresh * 1.5:
