@@ -2220,13 +2220,14 @@ class Display:
         # window, and the HUD's 8% translucency let the moving picture modulate
         # the panel - the shimmer the user sees whenever the program's UI sits
         # above the effect window (user, 14.09). Keep the full rate only while
-        # the mouse is actually interacting with the menu (a drag, or the
-        # cursor over the panel); a menu nobody touches redraws at the HUD's
-        # own 10 Hz.
-        if self.menu.visible and not self.menu.dragging \
-                and not self.menu.hover:
-            pass  # fall through to the normal throttle below
-        elif self.menu.visible:
+        # the user is doing something here: a drag, or an input over the panel
+        # in the last quarter of a second (main applies a click on its next
+        # pass, and that has to show at once too). A cursor left lying on a
+        # button is not that - the whole panel was drawn on every pass for it;
+        # a menu nobody touches redraws at the HUD's own 10 Hz.
+        if self.menu.visible and (
+                self.menu.dragging
+                or (self.menu.hover and now - self.menu.last_input < 0.25)):
             min_interval = 0.0
         if self._switch_active:
             # The veil animates - the mark must not run at the HUD's 10 Hz.

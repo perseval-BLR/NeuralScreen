@@ -76,6 +76,10 @@ Scope and honesty notes:
   edge and the corner grip did not hold the mouse, so a button released outside
   the window was never seen. They hold it now, and any drag ends as soon as the
   mouse moves without a button (`tests/test_drag_not_stuck_on_close.py`).
+* **An open menu under a resting cursor costs less CPU.** The whole panel was
+  drawn on every pass of the loop while the cursor merely lay on it: 87 times
+  in a test second, now 10. Moving, dragging and clicking still draw at full
+  rate (`tests/test_menu_resting_cursor.py`).
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 
