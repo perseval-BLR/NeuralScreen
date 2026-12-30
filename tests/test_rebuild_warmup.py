@@ -105,6 +105,19 @@ def main() -> int:
             print(f"    effective_warmup={effective} -> worker warmup={got}")
             if got != want:
                 failures.append(f"{why}: expected {want}, got {got}")
+        # The other way a worker comes back: a restart after a loss, a revive
+        # (main.py, commands.py). They name the launch's warm-up.
+        kept = pipeline.shutdown_worker, pipeline.idle_sleep
+        pipeline.shutdown_worker = pipeline.idle_sleep = lambda *a, **k: None
+        try:
+            for effective, want in ((120, pipeline.RESTART_WARMUP), (4, 4)):
+                seen.clear()
+                pipeline.restart_worker(None, {}, 640, 360, effective)
+                print(f"    restart with {effective} -> worker warmup={seen[0]}")
+                if seen[0] != want:
+                    failures.append(f"a restarted worker warms up {seen[0]} frames, not {want}")
+        finally:
+            pipeline.shutdown_worker, pipeline.idle_sleep = kept
     finally:
         (pipeline.start_worker, pipeline.SharedFrameBuffer,
          pipeline.require_compatibility) = saved

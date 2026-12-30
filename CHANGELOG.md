@@ -68,6 +68,10 @@ Scope and honesty notes:
 * **A sound error no longer ends a recording.** One failed audio write stopped
   the whole file. The picture now goes on to the end and only the rest of the
   sound is missing (`tests/test_gpu_recorder.py`).
+* **A restarted worker shows its picture sooner.** Restarts after a lost worker
+  and revives ran the launch's 120 warm-up frames; they run 10 now, as a
+  rebuild already did. First frame at 4K on an RTX 5080: 0.93 -> 0.51 s
+  (`tests/test_rebuild_warmup.py`).
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 

@@ -344,8 +344,10 @@ def restart_worker(worker: subprocess.Popen, params: dict, width: int, height: i
 
     The worker creates the NGX feature from the header sizes and reads exactly
     w*h*4 bytes per frame - the resolution cannot be changed on the fly, only
-    by a restart. Warmup on a restart is smaller (30) so the screen does not
-    freeze.
+    by a restart. The warm-up is the restart's whatever the caller names: the
+    launch's 120 frames are for a cold card, and this one has been running the
+    network - they only held the picture back (4K, RTX 5080: 0.93 s to the
+    first frame with 120, 0.51 s with 10). min(): a card given 4 keeps them.
 
     A 2 s pause between shutdown and start: the old worker holds the NGX GPU
     resources (nvngx_dlssnr.dll, 165 MB + a D3D12 device) - initialising a new
@@ -363,7 +365,8 @@ def restart_worker(worker: subprocess.Popen, params: dict, width: int, height: i
     """
     shutdown_worker(worker, stop)
     idle_sleep(2.0)
-    return start_worker(params, width, height, warmup, full_w, full_h, shm)
+    return start_worker(params, width, height, min(warmup, RESTART_WARMUP),
+                        full_w, full_h, shm)
 
 
 def _wait_exit(worker: subprocess.Popen, timeout: float):
