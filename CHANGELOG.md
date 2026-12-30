@@ -40,7 +40,9 @@ Scope and honesty notes:
   field of its own, without holes, that takes the better of the neighbouring
   vectors whole. In film-like test shots (a person before a running background,
   a dark pan) the visibly wrong part of the picture falls from 1-2.3% to
-  0.1-0.9%. NR's own field is unchanged. `tests/test_fg_motion.py`.
+  0.1-0.9%; with things flying fast over a still background, from 1.1-2.4% to
+  0.7-1.9%. A small thing that moves further than its own size in one source
+  frame still breaks up. NR's own field is unchanged. `tests/test_fg_motion.py`.
 
 ## v3.0.2 - 2026-12-30 - Frame Generation that keeps up with fast movement
 
