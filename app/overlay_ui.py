@@ -620,6 +620,7 @@ class OverlayMenu:
         # coordinates, and pygame.mouse.get_pos() in a click-through window is
         # not to be trusted.
         self._mouse = (0, 0)
+        self.last_input = 0.0      # when the user last did anything here
         self._edge = pygame.Rect(0, 0, 0, 0)
         self._viewport = pygame.Rect(0, 0, 0, 0)
         self._scroll_track = pygame.Rect(0, 0, 0, 0)
@@ -2921,6 +2922,7 @@ class OverlayMenu:
         """
         if not self.visible:
             return []
+        self.last_input = time.monotonic()
         out: list[tuple] = []
         if event.type == getattr(pygame, "DROPFILE", -1):
             # A file dropped from Explorer. While the menu is open the layer
@@ -3131,6 +3133,7 @@ class OverlayMenu:
                     return out
             if self._grip.collidepoint(event.pos):
                 self._resize_from = (event.pos, self.user_scale)
+                self._capture_mouse(True)
                 return out
             if self._edge.collidepoint(event.pos):
                 # Dragging the height. If the height has never been set, take
@@ -3139,6 +3142,7 @@ class OverlayMenu:
                 base = self.user_height if self.user_height is not None \
                     else self.panel_rect.h
                 self._resize_h_from = (event.pos[1], int(base))
+                self._capture_mouse(True)
                 return out
             if self._title_bar.collidepoint(event.pos):
                 base = self.offset
@@ -3167,6 +3171,12 @@ class OverlayMenu:
                 out.extend(self._slide(item, event.pos[0]))
             else:
                 out.extend(self._activate_item(item))
+        elif (event.type == pygame.MOUSEMOTION and self._panel_held()
+              and not getattr(event, "buttons", (1,))[0]):
+            # The button went up where we could not see it (another window took
+            # the mouse, a UAC prompt): the panel is let go here, or it follows
+            # a cursor nobody is holding it with.
+            self._release_panel()
         elif event.type == pygame.MOUSEMOTION and self._resize_h_from is not None:
             start_y, base = self._resize_h_from
             self.user_height = max(1, base + event.pos[1] - start_y)
@@ -3189,17 +3199,25 @@ class OverlayMenu:
                 self._drag_item = None
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self._drag_item = None
-            self._move_from = None
-            self._resize_from = None
-            self._capture_mouse(False)
-            if self._resize_h_from is not None:
-                self._resize_h_from = None
-                # The layout clamps the height by the content and the screen -
-                # we take the clamped value so nothing raw leaks into the
-                # config.
-                self.user_height = (None if self._max_scroll == 0
-                                    else self.panel_rect.h)
+            self._release_panel()
         return out
+
+    def _panel_held(self) -> bool:
+        """Moved by the title bar, or resized by the edge or the grip."""
+        return (self._move_from is not None or self._resize_from is not None
+                or self._resize_h_from is not None)
+
+    def _release_panel(self) -> None:
+        self._move_from = None
+        self._resize_from = None
+        self._capture_mouse(False)
+        if self._resize_h_from is not None:
+            self._resize_h_from = None
+            # The layout clamps the height by the content and the screen -
+            # we take the clamped value so nothing raw leaks into the
+            # config.
+            self.user_height = (None if self._max_scroll == 0
+                                else self.panel_rect.h)
 
     def _icon_click(self, key: str) -> list[tuple]:
         """The header: help, settings, collapse, and the window's close."""

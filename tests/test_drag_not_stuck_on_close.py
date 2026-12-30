@@ -149,6 +149,31 @@ def main() -> int:
             failures.append("closing mid-drag never released the mouse "
                             "capture - clicks keep going to a menu that is gone")
 
+    # 4b. The button goes up where the panel cannot see it (another window
+    #     takes the mouse): the first motion without a button lets go, for the
+    #     title bar, the bottom edge and the grip alike. The mouse is captured
+    #     for each, so a cursor leaving the window does not cause it.
+    for name, handle, held in (("title bar", "_title_bar", "_move_from"),
+                               ("bottom edge", "_edge", "_resize_h_from"),
+                               ("grip", "_grip", "_resize_from")):
+        menu = _menu()
+        taken = []
+        menu._capture_mouse = taken.append
+        pos = getattr(menu, handle).center
+        menu.handle_event(_Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=1))
+        if getattr(menu, held) is None:
+            failures.append(f"{name}: the press did not take hold")
+            continue
+        if True not in taken:
+            failures.append(f"{name}: the mouse is not captured during the drag")
+        before = (tuple(menu.offset), menu.user_scale)
+        menu.handle_event(_Event(pygame.MOUSEMOTION, pos=(pos[0] + 150, pos[1] + 150),
+                                 rel=(150, 150), buttons=(0, 0, 0)))
+        if menu.dragging:
+            failures.append(f"{name}: the panel stuck to a cursor with no button held")
+        if (tuple(menu.offset), menu.user_scale) != before:
+            failures.append(f"{name}: it followed that cursor")
+
     # 5. A normal drag still works: press, move with the button held, release.
     menu = _menu()
     if _press_title(menu):

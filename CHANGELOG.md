@@ -72,6 +72,10 @@ Scope and honesty notes:
   and revives ran the launch's 120 warm-up frames; they run 10 now, as a
   rebuild already did. First frame at 4K on an RTX 5080: 0.93 -> 0.51 s
   (`tests/test_rebuild_warmup.py`).
+* **The panel no longer sticks to the cursor while it is resized.** The bottom
+  edge and the corner grip did not hold the mouse, so a button released outside
+  the window was never seen. They hold it now, and any drag ends as soon as the
+  mouse moves without a button (`tests/test_drag_not_stuck_on_close.py`).
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 
