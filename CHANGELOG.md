@@ -65,6 +65,9 @@ Scope and honesty notes:
   altogether, the picture is shown as SDR. A multiplier the card refuses no
   longer makes the screen flash twice in HDR
   (`tests/test_fg_hdr_formats.py`).
+* **A sound error no longer ends a recording.** One failed audio write stopped
+  the whole file. The picture now goes on to the end and only the rest of the
+  sound is missing (`tests/test_gpu_recorder.py`).
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 

@@ -426,6 +426,25 @@ def stage_worker(failures: list) -> None:
         if not any("[grec] injecting" in line for line in logs):
             failures.append("write failure: the injection never ran")
 
+        # 3c. One audio write fails after a second: the picture goes on.
+        rec, result, by_itself, sent, logs = record_through_worker(
+            folder, seconds=3.0, ending="rece", fail_stage="grec-audio")
+        status = getattr(result, "status", None)
+        if not any("[grec] injecting an audio" in line for line in logs):
+            failures.append("audio failure: the injection never ran")
+        if by_itself or rec.cut_short:
+            failures.append("audio failure: it ended the recording of the picture")
+        if status is None or status.value != "published":
+            failures.append(f"audio failure: nothing was published ({result})")
+        else:
+            info = probe(Path(result.path))
+            print(f"    audio failure: {info['frames']} frames over {info['duration']:.2f} s, "
+                  f"audio {info['audio']}")
+            if not 80 <= info["frames"] <= 100:
+                failures.append(f"audio failure: {info['frames']} frames in a 3 s recording at 30 fps")
+            if not info["audio"]:
+                failures.append("audio failure: the sound before it is gone too")
+
         # 3b. The worker goes away mid-recording.
         rec, result, lost, sent, logs = record_through_worker(
             folder, seconds=2.0, ending="eof")

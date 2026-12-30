@@ -203,6 +203,8 @@ struct Recorder
     // many frames, the way a full disk would (0 = never). The release tests
     // drive the worker's auto-stop with it.
     uint32_t fail_after = 0;
+    // =grec-audio: one audio write fails after a second of sound.
+    bool fail_audio = false;
     // The converted frame waiting for its successor. A frame's duration is
     // the gap to the next one, and that is only known when the next one
     // arrives: when the pipeline runs slower than the recording's clock most
@@ -1012,11 +1014,25 @@ void PumpAudio(Recorder *r, bool drain)
             sample->SetSampleTime((r->audio_read - r->audio_base) * 10000000LL /
                                   r->audio_rate);
             sample->SetSampleDuration(n * 10000000LL / r->audio_rate);
-            hr = r->writer->WriteSample(r->audio_stream, sample);
+            if (r->fail_audio && r->audio_read - r->audio_base > r->audio_rate)
+            {
+                Log("[grec] injecting an audio write failure (NS_TEST_FAIL_STAGE)");
+                hr = E_FAIL;
+            }
+            else hr = r->writer->WriteSample(r->audio_stream, sample);
         }
         SafeRelease(sample);
         SafeRelease(buffer);
-        if (FAILED(hr)) { Fail(r, "audio write", hr); r->has_audio = false; return; }
+        if (FAILED(hr))
+        {
+            // The sound ends here, the picture goes on: Fail() would stop the
+            // recording. The stream is closed so the file does not wait for it.
+            Log("[grec] audio write failed 0x%08X - the rest is recorded without sound",
+                static_cast<unsigned>(hr));
+            r->writer->NotifyEndOfSegment(r->audio_stream);
+            r->has_audio = false;
+            return;
+        }
         r->audio_read += n;
         avail -= n;
     }
@@ -1350,6 +1366,7 @@ bool GpuRecStart(ID3D12Device *dev, const GpuRecParams &p, GpuRecStarted *out)
     char stage[32] = {};
     GetEnvironmentVariableA("NS_TEST_FAIL_STAGE", stage, sizeof(stage));
     if (_stricmp(stage, "grec-write") == 0) r->fail_after = 30;
+    r->fail_audio = _stricmp(stage, "grec-audio") == 0;
     LARGE_INTEGER freq;
     QueryPerformanceFrequency(&freq);
     r->qpc_freq = freq.QuadPart;
