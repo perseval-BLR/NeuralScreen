@@ -37,9 +37,17 @@ Scope and honesty notes:
   the FPS counter rose and the motion looked the same. DLSS-G's preset C places
   its frames by the motion field it is given, and it was given in the wrong
   unit, as good as zero. A picture moving 24 px a frame at x4 now shows at 6,
-  12 and 18 px in between; before, only at 0 and 24. Frame Generation without
-  Lite measures motion itself, was not affected and is unchanged.
+  12 and 18 px in between; before, only at 0 and 24.
   `tests/test_fg_motion.py` checks positions on the generated pixels.
+* **Frame Generation keeps up with fast movement (#203).** Without "FG Lite"
+  DLSS-G searches for motion itself, but not far: when the camera moved more
+  than about 80 px (of 2560) from one film frame to the next, the generated
+  frames repeated their real neighbours or came out as blurred doubles, so x6
+  read 144 FPS and did not look like it. It now gets our motion field in the
+  right unit. In a test pan of 160 px a frame the error against the true
+  picture falls from 8.6 to 0.6 of 255; on real game footage with moderate
+  movement the result is the same as before. An object crossing a still
+  background slowly gets slightly rougher edges (0.8 -> 1.5).
 
 ## v3.0.1 - 2026-12-26 - Frame Generation that shows its frames, the full NR model by default, HDR with the camera
 

@@ -836,12 +836,13 @@ static bool FgPresent(VideoState &v, ID3D12Resource *color, D3D12_RESOURCE_STATE
     // alone, so it repeated or cross-faded the real frames on either side and
     // no new position ever reached the screen (#203); at 1 they land at 1/4,
     // 1/2 and 3/4 of the step, with a reduced work size too.
-    // The full preset measures its own motion: the same frames come out with
-    // the scale at 0. Real vectors were no clear gain there (error around a
-    // moving object 1.0 -> 1.7-2.0 of 255 at 24 px a frame, 4.0 -> 3.6-3.9 at
-    // 48), so it keeps what it was released with.
-    opt.mvecScale[0] = g_fg_lite ? 1.f : 1.f / v.w;
-    opt.mvecScale[1] = g_fg_lite ? 1.f : 1.f / v.hgt;
+    // The full preset measures motion itself, but only over a short reach: a
+    // film's camera moves 100-250 px in one 24 fps step, and past ~80 px (of
+    // 2560) it fell back to blurred double images. With real vectors the error
+    // against the true in-between picture goes 8.6 -> 0.6 of 255 at 160 px and
+    // 13.3 -> 1.4 at 240, and is the same on moderate real footage. The price
+    // is an object crossing a still background slowly: 0.8 -> 1.5 at 12 px.
+    opt.mvecScale[0] = opt.mvecScale[1] = 1.f;
     opt.cameraUp[1] = opt.cameraRight[0] = opt.cameraFwd[2] = 1;
     opt.cameraNear = 0.1f; opt.cameraFar = 1000; opt.cameraFOV = 1;
     opt.cameraAspectRatio = float(g_fg.w) / g_fg.height;
