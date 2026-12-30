@@ -30,7 +30,7 @@ Scope and honesty notes:
 
 ---
 
-## Unreleased
+## v3.0.2 - 2026-12-30 - Frame Generation that keeps up with fast movement
 
 * **FG Lite generates movement (#203).** With "FG Lite" on, the generated
   frames were the real frame before, the one after, or a cross-fade of the two:
